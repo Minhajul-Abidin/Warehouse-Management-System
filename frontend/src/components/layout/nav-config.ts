@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   LayoutDashboard,
+  Brain,
   Package,
   ClipboardList,
   ArrowLeftRight,
@@ -17,6 +18,7 @@ export type NavItem = {
 
 export const sidebarNav: NavItem[] = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/ai", label: "AI Analysis", icon: Brain },
   { href: "/products", label: "Products", icon: Package },
   { href: "/orders", label: "Orders", icon: ClipboardList },
   { href: "/stock", label: "Stock", icon: ArrowLeftRight },
@@ -34,6 +36,7 @@ export const bottomNavPrimary: NavItem[] = [
 
 export const moreMenuNav: NavItem[] = [
   { href: "/suppliers", label: "Suppliers", icon: Truck },
+  { href: "/ai", label: "AI Analysis", icon: Brain },
   { href: "/reports", label: "Reports", icon: BarChart3 },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
