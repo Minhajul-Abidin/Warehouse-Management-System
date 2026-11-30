@@ -1,0 +1,29 @@
+# Local development database for the Warehouse Management System.
+#   docker compose up -d      start it (first start creates the tables and demo data)
+#   docker compose down       stop it (data is kept)
+#   docker compose down -v    stop AND delete all data (next start re-creates the demo data)
+services:
+  db:
+    image: postgres:17
+    container_name: wms-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-wms}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-wms}
+    ports:
+      # host port 5433 so it does not clash with a Postgres already installed on your machine
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - wms-data:/var/lib/postgresql/data
+      # these run once, in this order, only when the data volume is empty
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-wms}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  wms-data:
