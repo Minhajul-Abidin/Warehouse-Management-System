@@ -67,6 +67,12 @@ public class ProductService {
         if (in.reorderLevel() != null && in.reorderLevel().signum() < 0) {
             throw new BusinessException("Reorder level can't be negative");
         }
+        if (in.price() != null && in.price().signum() < 0) {
+            throw new BusinessException("Price can't be negative");
+        }
+        if (in.costPrice() != null && in.costPrice().signum() < 0) {
+            throw new BusinessException("Cost price can't be negative");
+        }
     }
 
     private void apply(Product p, ProductDto in) {
@@ -75,9 +81,16 @@ public class ProductService {
         p.setUnit(in.unit() == null || in.unit().isBlank() ? "PCS" : in.unit().trim().toUpperCase());
         p.setReorderLevel(in.reorderLevel() == null ? BigDecimal.ZERO : in.reorderLevel());
         p.setActive(in.active() == null || in.active());
+        p.setCategory(in.category() == null || in.category().isBlank() ? null : in.category().trim());
+        p.setPrice(in.price() == null ? BigDecimal.ZERO : in.price());
+        // not sent = keep what is stored (so older clients can't wipe it)
+        if (in.costPrice() != null) {
+            p.setCostPrice(in.costPrice());
+        }
     }
 
     private ProductDto toDto(Product p) {
-        return new ProductDto(p.getId(), p.getSku(), p.getName(), p.getUnit(), p.getReorderLevel(), p.isActive());
+        return new ProductDto(p.getId(), p.getSku(), p.getName(), p.getUnit(),
+                p.getReorderLevel(), p.isActive(), p.getCategory(), p.getPrice(), p.getCostPrice());
     }
 }

@@ -42,7 +42,10 @@ CREATE TABLE products (
     name           VARCHAR(150)  NOT NULL,
     unit           VARCHAR(20)   NOT NULL DEFAULT 'PCS',
     reorder_level  NUMERIC(12,3) NOT NULL DEFAULT 0 CHECK (reorder_level >= 0),
-    active         BOOLEAN       NOT NULL DEFAULT TRUE
+    active         BOOLEAN       NOT NULL DEFAULT TRUE,
+    category       VARCHAR(100),
+    price          NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (price >= 0),
+    cost_price     NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (cost_price >= 0)
 );
 
 CREATE TABLE zones (
