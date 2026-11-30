@@ -1,12 +1,8 @@
 import Link from "next/link";
 import { AlertTriangle, ArrowRight } from "lucide-react";
-import { products } from "@/data/mock";
+import type { Dashboard } from "@/lib/api";
 
-export function LowStockAlerts() {
-  const low = products.filter(
-    (p) => p.status === "low-stock" || p.status === "out-of-stock",
-  );
-
+export function LowStockAlerts({ items }: { items: Dashboard["lowStock"] }) {
   return (
     <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
       <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3 md:px-5 md:py-4">
@@ -26,32 +22,30 @@ export function LowStockAlerts() {
         </Link>
       </header>
 
-      {low.length === 0 ? (
+      {items.length === 0 ? (
         <p className="px-4 py-6 text-sm text-slate-500 md:px-5">
-          All products are well-stocked. ✅
+          Nothing is below its reorder level.
         </p>
       ) : (
         <ul className="divide-y divide-slate-100">
-          {low.map((p) => (
+          {items.map((p) => (
             <li
-              key={p.id}
+              key={p.productId}
               className="flex items-start justify-between gap-3 px-4 py-3 md:px-5"
             >
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-slate-900">
                   {p.name}
                 </p>
-                <p className="text-xs text-slate-500">
-                  {p.sku} · {p.location}
-                </p>
+                <p className="text-xs text-slate-500">{p.sku}</p>
               </div>
               <div className="shrink-0 text-right">
                 <p
                   className={`text-sm font-semibold ${
-                    p.qty === 0 ? "text-red-600" : "text-amber-600"
+                    p.available <= 0 ? "text-red-600" : "text-amber-600"
                   }`}
                 >
-                  {p.qty} left
+                  {p.available} available
                 </p>
                 <p className="text-xs text-slate-500">
                   reorder at {p.reorderLevel}
