@@ -237,3 +237,48 @@ export async function updateProduct(id: number, input: ProductInput) {
   if (!res.ok) throw new Error((body as { error?: string }).error ?? `Request failed (${res.status})`);
   return body as { id: number };
 }
+
+// ===== Fulfilment (pick / pack / dispatch) and purchase orders =====
+export const completePick = (taskId: number, userId: number | null) =>
+  post<{ id: number }>(`/api/pick-tasks/${taskId}/complete`, { userId });
+export const packOrder = (orderId: number, packageCount: number, userId: number | null) =>
+  post<unknown>(`/api/orders/${orderId}/pack`, { packageCount, userId });
+export const dispatchOrder = (orderId: number, carrier: string, trackingNumber: string, userId: number | null) =>
+  post<unknown>(`/api/orders/${orderId}/dispatch`, { carrier, trackingNumber, userId });
+
+export type PurchaseOrderInfo = {
+  id: number;
+  poNumber: string;
+  supplierId: number;
+  supplierName: string;
+  status: "DRAFT" | "ORDERED" | "PARTIALLY_RECEIVED" | "RECEIVED" | "CANCELLED";
+  orderDate: string;
+  expectedDate: string | null;
+  lines: {
+    id: number;
+    productId: number;
+    sku: string;
+    productName: string;
+    orderedQty: number;
+    receivedQty: number;
+    outstandingQty: number;
+  }[];
+};
+export type ProductOption = { id: number; sku: string; name: string; active: boolean };
+
+export const getPurchaseOrders = async () =>
+  (await get<PurchaseOrderInfo[]>("/api/purchase-orders")).sort((a, b) => b.id - a.id);
+export const getProductOptions = () => get<ProductOption[]>("/api/products");
+export const createPurchaseOrder = (
+  supplierId: number,
+  expectedDate: string | null,
+  createdById: number | null,
+  lines: { productId: number; quantity: number }[],
+) => post<{ id: number }>("/api/purchase-orders", { supplierId, expectedDate, createdById, lines });
+export const placePurchaseOrder = (id: number) => post<unknown>(`/api/purchase-orders/${id}/order`);
+export const cancelPurchaseOrder = (id: number) => post<unknown>(`/api/purchase-orders/${id}/cancel`);
+export const receivePurchaseOrder = (
+  id: number,
+  receivedById: number | null,
+  lines: { productId: number; binId: number | null; acceptedQty: number; rejectedQty: number }[],
+) => post<unknown>(`/api/purchase-orders/${id}/receive`, { receivedById, lines });

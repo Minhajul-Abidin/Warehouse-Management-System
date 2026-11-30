@@ -18,6 +18,7 @@ export const sidebarNav: NavItem[] = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/products", label: "Products", icon: Package },
   { href: "/orders", label: "Orders", icon: ClipboardList },
+  { href: "/purchase-orders", label: "Purchase orders", icon: ClipboardList },
   { href: "/assistant", label: "Assistant", icon: Bot },
   { href: "/stock", label: "Stock", icon: ArrowLeftRight },
   { href: "/suppliers", label: "Suppliers", icon: Truck },
@@ -29,6 +30,7 @@ export const bottomNavPrimary: NavItem[] = [
   { href: "/", label: "Home", icon: LayoutDashboard },
   { href: "/products", label: "Products", icon: Package },
   { href: "/orders", label: "Orders", icon: ClipboardList },
+  { href: "/purchase-orders", label: "Purchase orders", icon: ClipboardList },
   { href: "/assistant", label: "Assistant", icon: Bot },
   { href: "/stock", label: "Stock", icon: ArrowLeftRight },
 ];
