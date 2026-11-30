@@ -2,29 +2,28 @@
 
 import { useMemo, useState } from "react";
 import { Search, ChevronRight } from "lucide-react";
-import type { Order, OrderStatus } from "@/types";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import type { OrderDetail } from "@/lib/api";
+import { OrderStatusBadge } from "@/components/ui/OrderStatusBadge";
 
-type FilterKey = "all" | OrderStatus;
-
-const filters: { key: FilterKey; label: string }[] = [
+const filters: { key: string; label: string }[] = [
   { key: "all", label: "All" },
-  { key: "pending", label: "Pending" },
-  { key: "processing", label: "Processing" },
-  { key: "shipped", label: "Shipped" },
-  { key: "delivered", label: "Delivered" },
-  { key: "cancelled", label: "Cancelled" },
+  { key: "NEW", label: "New" },
+  { key: "CONFIRMED", label: "Confirmed" },
+  { key: "PICKED", label: "Picked" },
+  { key: "PACKED", label: "Packed" },
+  { key: "DISPATCHED", label: "Dispatched" },
+  { key: "CANCELLED", label: "Cancelled" },
 ];
 
 export function OrderList({
   orders,
   onOpen,
 }: {
-  orders: Order[];
-  onOpen: (o: Order) => void;
+  orders: OrderDetail[];
+  onOpen: (o: OrderDetail) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<FilterKey>("all");
+  const [filter, setFilter] = useState("all");
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -32,7 +31,8 @@ export function OrderList({
       if (filter !== "all" && o.status !== filter) return false;
       if (!q) return true;
       return (
-        o.id.toLowerCase().includes(q) || o.customer.toLowerCase().includes(q)
+        o.orderNumber.toLowerCase().includes(q) ||
+        o.customerName.toLowerCase().includes(q)
       );
     });
   }, [orders, query, filter]);
@@ -48,7 +48,7 @@ export function OrderList({
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search order ID or customer…"
+          placeholder="Search order number or customer…"
           className="form-input pl-9"
           type="search"
         />
@@ -74,7 +74,6 @@ export function OrderList({
         })}
       </div>
 
-      {/* Empty */}
       {filtered.length === 0 ? (
         <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
           <p className="text-sm font-medium text-slate-900">No orders found</p>
@@ -95,22 +94,17 @@ export function OrderList({
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-slate-900">
-                        {o.customer}
+                        {o.customerName}
                       </p>
                       <p className="text-xs text-slate-500">
-                        {o.id} · {o.createdAt}
+                        {o.orderNumber} · {o.orderDate}
                       </p>
                     </div>
-                    <StatusBadge status={o.status} />
+                    <OrderStatusBadge status={o.status} />
                   </div>
                   <div className="mt-3 flex items-center justify-between">
-                    <p className="text-xs text-slate-500">{o.items} items</p>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-slate-900">
-                        ${o.total.toFixed(2)}
-                      </span>
-                      <ChevronRight size={16} className="text-slate-400" />
-                    </div>
+                    <p className="text-xs text-slate-500">{o.itemCount} items</p>
+                    <ChevronRight size={16} className="text-slate-400" />
                   </div>
                 </button>
               </li>
@@ -125,7 +119,6 @@ export function OrderList({
                   <th className="px-4 py-3">Order</th>
                   <th className="px-4 py-3">Customer</th>
                   <th className="px-4 py-3">Items</th>
-                  <th className="px-4 py-3">Total</th>
                   <th className="px-4 py-3">Date</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3 text-right">View</th>
@@ -139,16 +132,13 @@ export function OrderList({
                     onClick={() => onOpen(o)}
                   >
                     <td className="px-4 py-3 font-medium text-slate-900">
-                      {o.id}
+                      {o.orderNumber}
                     </td>
-                    <td className="px-4 py-3 text-slate-700">{o.customer}</td>
-                    <td className="px-4 py-3 text-slate-600">{o.items}</td>
-                    <td className="px-4 py-3 font-semibold text-slate-900">
-                      ${o.total.toFixed(2)}
-                    </td>
-                    <td className="px-4 py-3 text-slate-500">{o.createdAt}</td>
+                    <td className="px-4 py-3 text-slate-700">{o.customerName}</td>
+                    <td className="px-4 py-3 text-slate-600">{o.itemCount}</td>
+                    <td className="px-4 py-3 text-slate-500">{o.orderDate}</td>
                     <td className="px-4 py-3">
-                      <StatusBadge status={o.status} />
+                      <OrderStatusBadge status={o.status} />
                     </td>
                     <td className="px-4 py-3 text-right">
                       <button
