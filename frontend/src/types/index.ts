@@ -55,3 +55,22 @@ export type Supplier = {
   onTimePct: number; // 0–100
   active: boolean;
 };
+
+export type InvoiceLine = {
+  name: string;
+  sku: string;
+  qty: number;
+  price: number;
+};
+
+export type Invoice = {
+  id: string;
+  orderId: string;
+  customer: string;
+  email: string;
+  issuedAt: string;
+  dueAt: string;
+  status: "paid" | "unpaid" | "overdue";
+  lines: InvoiceLine[];
+  taxRate: number;
+};

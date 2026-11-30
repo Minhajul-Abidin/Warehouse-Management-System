@@ -1,4 +1,4 @@
-import type { Product, Order, StockMovement, Supplier } from "@/types";
+import type { Product, Order, StockMovement, Supplier, Invoice } from "@/types";
 
 export const products: Product[] = [
   {
@@ -285,4 +285,50 @@ export const topProducts = [
   { name: "Pallet Jack — Heavy Duty", sold: 27 },
   { name: "PackRight Tape Rolls", sold: 205 },
   { name: "SwiftScan Handheld", sold: 94 },
+];
+
+export const invoices: Invoice[] = [
+  {
+    id: "INV-2025-0142",
+    orderId: "ORD-1001",
+    customer: "Acme Retail",
+    email: "billing@acmeretail.com",
+    issuedAt: "2025-11-20",
+    dueAt: "2025-12-20",
+    status: "unpaid",
+    taxRate: 0.19,
+    lines: [
+      { name: "Wireless Scanner X1", sku: "SCN-X1-001", qty: 2, price: 189.99 },
+      { name: "Barcode Labels (1000pk)", sku: "LBL-1000", qty: 2, price: 24.5 },
+    ],
+  },
+  {
+    id: "INV-2025-0141",
+    orderId: "ORD-1002",
+    customer: "BuildMart Inc.",
+    email: "accounts@buildmart.com",
+    issuedAt: "2025-11-19",
+    dueAt: "2025-12-19",
+    status: "paid",
+    taxRate: 0.19,
+    lines: [
+      { name: "Wireless Scanner X1", sku: "SCN-X1-001", qty: 5, price: 189.99 },
+      { name: "Pallet Jack — Heavy Duty", sku: "PLJ-HD", qty: 1, price: 449.0 },
+      { name: "Barcode Labels (1000pk)", sku: "LBL-1000", qty: 6, price: 24.5 },
+    ],
+  },
+  {
+    id: "INV-2025-0140",
+    orderId: "ORD-1003",
+    customer: "Nova Supplies",
+    email: "finance@novasupplies.com",
+    issuedAt: "2025-11-18",
+    dueAt: "2025-11-28",
+    status: "overdue",
+    taxRate: 0.19,
+    lines: [
+      { name: "Wireless Scanner X1", sku: "SCN-X1-001", qty: 3, price: 189.99 },
+      { name: "Barcode Labels (1000pk)", sku: "LBL-1000", qty: 2, price: 24.5 },
+    ],
+  },
 ];

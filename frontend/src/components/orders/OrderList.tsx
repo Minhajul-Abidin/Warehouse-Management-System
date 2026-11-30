@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search, ChevronRight } from "lucide-react";
+import { Search, ChevronRight, Plus } from "lucide-react";
 import type { Order, OrderStatus } from "@/types";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 
@@ -19,9 +19,11 @@ const filters: { key: FilterKey; label: string }[] = [
 export function OrderList({
   orders,
   onOpen,
+  onAdd,
 }: {
   orders: Order[];
   onOpen: (o: Order) => void;
+  onAdd: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FilterKey>("all");
@@ -39,19 +41,28 @@ export function OrderList({
 
   return (
     <>
-      {/* Search */}
-      <div className="relative mb-4 md:max-w-sm">
-        <Search
-          size={16}
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-        />
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search order ID or customer…"
-          className="form-input pl-9"
-          type="search"
-        />
+      {/* Toolbar */}
+      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="relative md:max-w-sm md:flex-1">
+          <Search
+            size={16}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+          />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search order ID or customer…"
+            className="form-input pl-9"
+            type="search"
+          />
+        </div>
+
+        <button
+          onClick={onAdd}
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 md:py-2"
+        >
+          <Plus size={16} /> Add order
+        </button>
       </div>
 
       {/* Filter chips */}

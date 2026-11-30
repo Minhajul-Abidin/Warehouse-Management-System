@@ -3,10 +3,11 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { X, Boxes } from "lucide-react";
+import { X, Boxes, LogOut } from "lucide-react";
 import type { NavItem } from "./nav-config";
 import { moreMenuNav, sidebarNav } from "./nav-config";
 import { useLocalStorage } from "@/lib/use-local-storage";
+import { useAuth } from "@/components/auth/AuthProvider";
 
 export function MoreDrawer({
   open,
@@ -15,13 +16,26 @@ export function MoreDrawer({
   open: boolean;
   onClose: () => void;
 }) {
+  const { user, logout } = useAuth();
+
   const pathname = usePathname();
+
   const [settings] = useLocalStorage<{ name?: string; role?: string }>(
     "wms-settings",
     {},
   );
-  const name = settings.name ?? "John Doe";
-  const role = settings.role ?? "Warehouse Manager";
+  // const name = settings.name ?? "John Doe";
+  // const role = settings.role ?? "Warehouse Manager";
+
+  const name = settings.name ?? user?.name ?? "User";
+  const role = settings.role ?? user?.role ?? "Warehouse Manager";
+
+  const initials = name
+    .split(" ")
+    .map((n) => n[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 
   useEffect(() => {
     if (!open) return;
@@ -111,13 +125,8 @@ export function MoreDrawer({
 
         <div className="border-t border-slate-200 p-3">
           <div className="flex items-center gap-3 rounded-lg p-2">
-            <div className="grid h-9 w-9 place-items-center rounded-full bg-slate-200 text-xs font-semibold text-slate-700">
-              {name
-                .split(" ")
-                .map((n) => n[0])
-                .slice(0, 2)
-                .join("")
-                .toUpperCase()}
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-200 text-xs font-semibold text-slate-700">
+              {initials}
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-slate-900">
@@ -125,6 +134,16 @@ export function MoreDrawer({
               </p>
               <p className="truncate text-xs text-slate-500">{role}</p>
             </div>
+            <button
+              onClick={() => {
+                onClose();
+                logout();
+              }}
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600"
+              aria-label="Sign out"
+            >
+              <LogOut size={15} />
+            </button>
           </div>
         </div>
       </aside>

@@ -8,6 +8,7 @@ import {
   Truck,
   BarChart3,
   Settings,
+  Receipt,
 } from "lucide-react";
 
 export type NavItem = {
@@ -24,6 +25,7 @@ export const sidebarNav: NavItem[] = [
   { href: "/stock", label: "Stock", icon: ArrowLeftRight },
   { href: "/suppliers", label: "Suppliers", icon: Truck },
   { href: "/reports", label: "Reports", icon: BarChart3 },
+  { href: "/billing", label: "Billing", icon: Receipt },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -38,5 +40,6 @@ export const moreMenuNav: NavItem[] = [
   { href: "/suppliers", label: "Suppliers", icon: Truck },
   { href: "/ai", label: "AI Analysis", icon: Brain },
   { href: "/reports", label: "Reports", icon: BarChart3 },
+  { href: "/billing", label: "Billing", icon: Receipt },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

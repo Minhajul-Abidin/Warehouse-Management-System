@@ -1,18 +1,34 @@
 "use client";
 
-import { useState } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { FullPageLoader } from "@/components/ui/FullPageLoader";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 import { BottomNav } from "./BottomNav";
 import { MoreDrawer } from "./MoreDrawer";
 
 const FULL_BLEED = ["/ai"];
+const AUTH_ROUTES = ["/login"];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, loading } = useAuth();
+
+  const isAuthRoute = AUTH_ROUTES.includes(pathname);
   const fullBleed = FULL_BLEED.includes(pathname);
+
+  useEffect(() => {
+    if (isAuthRoute || loading) return;
+    if (!user) router.replace("/login");
+  }, [user, loading, isAuthRoute, router]);
+
+  if (isAuthRoute) return <>{children}</>;
+
+  const ready = !loading && !!user;
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50">
@@ -38,6 +54,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <BottomNav onMoreClick={() => setDrawerOpen(true)} />
       <MoreDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+
+      {!ready && (
+        <div className="fixed inset-0 z-100">
+          <FullPageLoader />
+        </div>
+      )}
     </div>
   );
 }

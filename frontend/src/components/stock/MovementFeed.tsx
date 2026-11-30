@@ -214,9 +214,8 @@ function SummaryCell({
 function formatDate(iso: string, now: Date | null) {
   const d = new Date(iso);
 
-  // SSR / pre-hydration: only absolute format (no "Today" yet — no `new Date()` here)
   if (!now) {
-    return d.toLocaleDateString(undefined, {
+    return d.toLocaleDateString("en-US", {
       weekday: "short",
       month: "short",
       day: "numeric",
@@ -230,7 +229,7 @@ function formatDate(iso: string, now: Date | null) {
 
   if (same(d, today)) return "Today";
   if (same(d, yesterday)) return "Yesterday";
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString("en-US", {
     weekday: "short",
     month: "short",
     day: "numeric",
