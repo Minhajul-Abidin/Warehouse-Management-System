@@ -1,16 +1,42 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import { adjustStock, createProduct, getBins, updateProduct, type BinInfo } from "@/lib/api";
+import { useSession } from "@/lib/auth";
 import type { Product } from "@/types";
 
 type Props = {
   open: boolean;
   onClose: () => void;
+  onSaved: () => void;
   initial?: Product | null;
 };
 
-export function ProductFormSheet({ open, onClose, initial }: Props) {
+function friendly(message: string): string {
+  return message.includes("(403)") ? "Your role is not allowed to change products." : message;
+}
+
+export function ProductFormSheet({ open, onClose, onSaved, initial }: Props) {
+  const { session } = useSession();
+  const [bins, setBins] = useState<BinInfo[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const isEdit = Boolean(initial);
+
+  // Bins are only needed to place the opening stock of a NEW product
+  useEffect(() => {
+    if (!open || isEdit) return;
+    getBins()
+      .then(setBins)
+      .catch(() => setBins([]));
+  }, [open, isEdit]);
+
+  useEffect(() => {
+    if (open) setError(null);
+  }, [open, initial]);
+
   // Lock body scroll while open
   useEffect(() => {
     if (!open) return;
@@ -31,7 +57,40 @@ export function ProductFormSheet({ open, onClose, initial }: Props) {
 
   if (!open) return null;
 
-  const isEdit = Boolean(initial);
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const input = {
+      sku: String(data.get("sku") ?? "").trim(),
+      name: String(data.get("name") ?? "").trim(),
+      category: String(data.get("category") ?? "").trim() || null,
+      price: Number(data.get("price") ?? 0),
+      costPrice: Number(data.get("costPrice") ?? 0),
+      reorderLevel: Number(data.get("reorderLevel") ?? 0),
+      unit: initial?.unit ?? "PCS",
+      active: initial?.active ?? true,
+    };
+    setSaving(true);
+    setError(null);
+    try {
+      if (initial) {
+        await updateProduct(Number(initial.id), input);
+      } else {
+        const created = await createProduct(input);
+        const qty = Number(data.get("qty") ?? 0);
+        const bin = Number(data.get("bin") ?? 0);
+        if (qty > 0 && bin > 0) {
+          await adjustStock(created.id, bin, qty, session?.user.id ?? null);
+        }
+      }
+      onSaved();
+      onClose();
+    } catch (err) {
+      setError(friendly((err as Error).message));
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
     <div
@@ -59,14 +118,12 @@ export function ProductFormSheet({ open, onClose, initial }: Props) {
           </button>
         </div>
 
-        {/* Body */}
+        {/* Body (key resets the fields when switching between products) */}
         <form
+          id="product-form"
+          key={initial?.id ?? "new"}
           className="flex-1 space-y-4 overflow-y-auto px-4 py-4 md:px-6 md:py-5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            // TODO: wire to state / API
-            onClose();
-          }}
+          onSubmit={submit}
         >
           <Field label="Product name">
             <input
@@ -91,7 +148,7 @@ export function ProductFormSheet({ open, onClose, initial }: Props) {
             <Field label="Category">
               <input
                 name="category"
-                defaultValue={initial?.category}
+                defaultValue={initial?.category === "Uncategorised" ? "" : initial?.category}
                 className="form-input"
                 placeholder="Hardware"
               />
@@ -99,17 +156,7 @@ export function ProductFormSheet({ open, onClose, initial }: Props) {
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Quantity">
-              <input
-                name="qty"
-                type="number"
-                min={0}
-                defaultValue={initial?.qty ?? 0}
-                required
-                className="form-input"
-              />
-            </Field>
-            <Field label="Price ($)">
+            <Field label="Selling price ($)">
               <input
                 name="price"
                 type="number"
@@ -120,27 +167,53 @@ export function ProductFormSheet({ open, onClose, initial }: Props) {
                 className="form-input"
               />
             </Field>
+            <Field label="Cost price ($)">
+              <input
+                name="costPrice"
+                type="number"
+                step="0.01"
+                min={0}
+                defaultValue={initial?.costPrice ?? 0}
+                required
+                className="form-input"
+              />
+            </Field>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <Field label="Reorder level">
-              <input
-                name="reorderLevel"
-                type="number"
-                min={0}
-                defaultValue={initial?.reorderLevel ?? 0}
-                className="form-input"
-              />
-            </Field>
-            <Field label="Location">
-              <input
-                name="location"
-                defaultValue={initial?.location}
-                className="form-input"
-                placeholder="A-01-03"
-              />
-            </Field>
-          </div>
+          <Field label="Reorder level">
+            <input
+              name="reorderLevel"
+              type="number"
+              min={0}
+              defaultValue={initial?.reorderLevel ?? 0}
+              className="form-input"
+            />
+          </Field>
+
+          {isEdit ? (
+            <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+              Current stock: {initial?.qty ?? 0} ({initial?.location ?? "-"}). To change quantities,
+              record a stock count on the Stock page.
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="Opening quantity">
+                <input name="qty" type="number" min={0} defaultValue={0} className="form-input" />
+              </Field>
+              <Field label="Bin">
+                <select name="bin" className="form-input" defaultValue="">
+                  <option value="">No stock yet</option>
+                  {bins.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.code} ({b.zoneName})
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+          )}
+
+          {error && <p className="text-sm text-red-600">{error}</p>}
         </form>
 
         {/* Footer */}
@@ -154,11 +227,11 @@ export function ProductFormSheet({ open, onClose, initial }: Props) {
           </button>
           <button
             type="submit"
-            form=""
-            onClick={onClose}
-            className="flex-1 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 md:flex-none"
+            form="product-form"
+            disabled={saving}
+            className="flex-1 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 md:flex-none"
           >
-            {isEdit ? "Save changes" : "Add product"}
+            {saving ? "Saving…" : isEdit ? "Save changes" : "Add product"}
           </button>
         </div>
       </div>
@@ -166,18 +239,10 @@ export function ProductFormSheet({ open, onClose, initial }: Props) {
   );
 }
 
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-medium text-slate-600">
-        {label}
-      </span>
+      <span className="mb-1 block text-xs font-medium text-slate-600">{label}</span>
       {children}
     </label>
   );
