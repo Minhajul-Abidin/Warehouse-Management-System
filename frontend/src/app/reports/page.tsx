@@ -1,61 +1,45 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { RevenueChart } from "@/components/reports/RevenueChart";
-import { CategoryChart } from "@/components/reports/CategoryChart";
+import { FinanceSection } from "@/components/reports/FinanceSection";
+import { StockByProductChart } from "@/components/reports/StockByProductChart";
+import { OrdersByStatusChart } from "@/components/reports/OrdersByStatusChart";
 import { TopProducts } from "@/components/reports/TopProducts";
+import { getDashboard, getMovements, getProducts } from "@/lib/api";
+import type { Product, StockMovement } from "@/types";
 
 export default function ReportsPage() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [movements, setMovements] = useState<StockMovement[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    Promise.all([getProducts(), getDashboard(), getMovements()])
+      .then(([p, d, m]) => {
+        setProducts(p);
+        setCounts(d.ordersByStatus);
+        setMovements(m);
+      })
+      .catch((e: Error) => setError(e.message));
+  }, []);
+
   return (
     <>
-      <PageHeader title="Reports" subtitle="Performance overview" />
+      <PageHeader title="Reports" subtitle="Live from the warehouse database" />
 
-      {/* KPI row */}
-      <div className="mb-4 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-        <KPI label="Revenue (7d)" value="$35,850" trend="+12.4%" positive />
-        <KPI label="Orders (7d)" value="150" trend="+8.2%" positive />
-        <KPI label="Avg Order" value="$239" trend="+3.1%" positive />
-        <KPI label="Fulfillment" value="94.2%" trend="-0.8%" />
-      </div>
+      {error && (
+        <p className="mb-4 text-sm text-red-600">Backend not reachable: {error}</p>
+      )}
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <RevenueChart />
-        </div>
-        <TopProducts />
-        <div className="lg:col-span-3">
-          <CategoryChart />
-        </div>
+      <FinanceSection />
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <StockByProductChart products={products} />
+        <OrdersByStatusChart counts={counts} />
+        <TopProducts movements={movements} />
       </div>
     </>
-  );
-}
-
-function KPI({
-  label,
-  value,
-  trend,
-  positive,
-}: {
-  label: string;
-  value: string;
-  trend: string;
-  positive?: boolean;
-}) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-        {label}
-      </p>
-      <p className="mt-2 text-xl font-bold text-slate-900 md:text-2xl">
-        {value}
-      </p>
-      <p
-        className={`mt-1 text-xs font-medium ${
-          positive ? "text-emerald-600" : "text-red-600"
-        }`}
-      >
-        {trend} vs. prior week
-      </p>
-    </div>
   );
 }
