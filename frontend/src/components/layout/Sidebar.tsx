@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Boxes } from "lucide-react";
 import { sidebarNav } from "./nav-config";
 import { useLocalStorage } from "@/lib/use-local-storage";
+import { roleLabel, useSession } from "@/lib/auth";
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -12,8 +13,9 @@ export function Sidebar() {
     "wms-settings",
     {},
   );
-  const name = settings.name ?? "John Doe";
-  const role = settings.role ?? "Warehouse Manager";
+  const { session } = useSession();
+  const name = session?.user.name ?? settings.name ?? "Guest";
+  const role = session ? roleLabel(session.user.role) : (settings.role ?? "");
 
   return (
     <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white lg:flex lg:h-full lg:flex-col">
