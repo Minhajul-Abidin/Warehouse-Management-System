@@ -31,6 +31,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -67,7 +68,21 @@ public class PurchaseOrderService {
     @Transactional(readOnly = true)
     public List<PurchaseOrderDto> findAll(PurchaseOrderStatus status) {
         List<PurchaseOrder> rows = status == null ? poRepo.findAll() : poRepo.findByStatus(status);
-        return rows.stream().map(this::toDto).toList();
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        // Two bulk queries for all purchase orders instead of several queries per order.
+        List<Long> ids = rows.stream().map(PurchaseOrder::getId).toList();
+        Map<Long, List<PoLine>> linesByPo = lineRepo.findWithProductByPurchaseOrderIdIn(ids).stream()
+                .collect(Collectors.groupingBy(pl -> pl.getPurchaseOrder().getId()));
+        Map<Long, Map<Long, BigDecimal>> receivedByPo = new HashMap<>();
+        for (Object[] r : receiptLineRepo.sumAcceptedByPurchaseOrderIdIn(ids)) {
+            receivedByPo.computeIfAbsent((Long) r[0], k -> new HashMap<>()).put((Long) r[1], (BigDecimal) r[2]);
+        }
+        return rows.stream()
+                .map(po -> toDto(po, linesByPo.getOrDefault(po.getId(), List.of()),
+                        receivedByPo.getOrDefault(po.getId(), Map.of())))
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -243,8 +258,11 @@ public class PurchaseOrderService {
     }
 
     private PurchaseOrderDto toDto(PurchaseOrder po) {
-        Map<Long, BigDecimal> received = receivedByProduct(po.getId());
-        List<PoLineDto> lines = lineRepo.findByPurchaseOrderId(po.getId()).stream().map(pl -> {
+        return toDto(po, lineRepo.findByPurchaseOrderId(po.getId()), receivedByProduct(po.getId()));
+    }
+
+    private PurchaseOrderDto toDto(PurchaseOrder po, List<PoLine> poLines, Map<Long, BigDecimal> received) {
+        List<PoLineDto> lines = poLines.stream().map(pl -> {
             BigDecimal got = received.getOrDefault(pl.getProduct().getId(), BigDecimal.ZERO);
             return new PoLineDto(pl.getId(), pl.getProduct().getId(), pl.getProduct().getSku(),
                     pl.getProduct().getName(), pl.getOrderedQty(), got, pl.getOrderedQty().subtract(got));

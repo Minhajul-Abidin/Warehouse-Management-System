@@ -27,8 +27,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -63,7 +65,24 @@ public class CustomerOrderService {
     @Transactional(readOnly = true)
     public List<OrderDto> findAll(OrderStatus status) {
         List<CustomerOrder> rows = status == null ? orderRepo.findAll() : orderRepo.findByStatus(status);
-        return rows.stream().map(this::toDto).toList();
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        // A few bulk queries for all orders instead of 3 queries per order (matters on a remote database).
+        List<Long> ids = rows.stream().map(CustomerOrder::getId).toList();
+        Map<Long, List<OrderLine>> linesByOrder = lineRepo.findWithProductByOrderIdIn(ids).stream()
+                .collect(Collectors.groupingBy(l -> l.getOrder().getId()));
+        Map<Long, PickTask> taskByOrder = pickTaskRepo.findByOrderIdIn(ids).stream()
+                .collect(Collectors.toMap(t -> t.getOrder().getId(), t -> t));
+        List<Long> taskIds = taskByOrder.values().stream().map(PickTask::getId).toList();
+        Map<Long, List<PickLine>> pickLinesByTask = taskIds.isEmpty() ? Map.of()
+                : pickLineRepo.findWithDetailsByPickTaskIdIn(taskIds).stream()
+                        .collect(Collectors.groupingBy(pl -> pl.getPickTask().getId()));
+        return rows.stream().map(o -> {
+            PickTask task = taskByOrder.get(o.getId());
+            return toDto(o, linesByOrder.getOrDefault(o.getId(), List.of()), task,
+                    task == null ? List.of() : pickLinesByTask.getOrDefault(task.getId(), List.of()));
+        }).toList();
     }
 
     @Transactional(readOnly = true)
@@ -185,21 +204,22 @@ public class CustomerOrderService {
     }
 
     private OrderDto toDto(CustomerOrder o) {
-        List<OrderLineDto> lines = lineRepo.findByOrderId(o.getId()).stream()
+        Optional<PickTask> task = pickTaskRepo.findByOrderId(o.getId());
+        return toDto(o, lineRepo.findByOrderId(o.getId()), task.orElse(null),
+                task.map(t -> pickLineRepo.findByPickTaskId(t.getId())).orElse(List.of()));
+    }
+
+    private OrderDto toDto(CustomerOrder o, List<OrderLine> orderLines, PickTask task, List<PickLine> taskLines) {
+        List<OrderLineDto> lines = orderLines.stream()
                 .map(l -> new OrderLineDto(l.getId(), l.getProduct().getId(), l.getProduct().getSku(),
                         l.getProduct().getName(), l.getOrderedQty()))
                 .toList();
-        Long pickTaskId = null;
-        List<PickLineDto> pickLines = List.of();
-        Optional<PickTask> task = pickTaskRepo.findByOrderId(o.getId());
-        if (task.isPresent()) {
-            pickTaskId = task.get().getId();
-            pickLines = pickLineRepo.findByPickTaskId(pickTaskId).stream()
-                    .map(pl -> new PickLineDto(pl.getId(), pl.getOrderLine().getProduct().getId(),
-                            pl.getOrderLine().getProduct().getSku(), pl.getBin().getId(), pl.getBin().getCode(),
-                            pl.getRequestedQty(), pl.getPickedQty()))
-                    .toList();
-        }
+        Long pickTaskId = task == null ? null : task.getId();
+        List<PickLineDto> pickLines = taskLines.stream()
+                .map(pl -> new PickLineDto(pl.getId(), pl.getOrderLine().getProduct().getId(),
+                        pl.getOrderLine().getProduct().getSku(), pl.getBin().getId(), pl.getBin().getCode(),
+                        pl.getRequestedQty(), pl.getPickedQty()))
+                .toList();
         Customer c = o.getCustomer();
         return new OrderDto(o.getId(), o.getOrderNumber(), c.getId(), c.getName(), o.getStatus(), o.getOrderDate(),
                 o.getCreatedBy() == null ? null : o.getCreatedBy().getId(), lines, pickTaskId, pickLines);

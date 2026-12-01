@@ -63,8 +63,15 @@ public class FulfilmentService {
 
     @Transactional(readOnly = true)
     public List<PickTaskDto> findTasks(PickTaskStatus status) {
-        List<PickTask> rows = status == null ? pickTaskRepo.findAll() : pickTaskRepo.findByStatus(status);
-        return rows.stream().map(this::taskDto).toList();
+        List<PickTask> rows = status == null ? pickTaskRepo.findAllWithOrder() : pickTaskRepo.findWithOrderByStatus(status);
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        // One bulk query for the pick lines of all tasks instead of one query per task.
+        List<Long> ids = rows.stream().map(PickTask::getId).toList();
+        Map<Long, List<PickLine>> linesByTask = pickLineRepo.findWithDetailsByPickTaskIdIn(ids).stream()
+                .collect(Collectors.groupingBy(pl -> pl.getPickTask().getId()));
+        return rows.stream().map(t -> taskDto(t, linesByTask.getOrDefault(t.getId(), List.of()))).toList();
     }
 
     @Transactional(readOnly = true)
@@ -214,7 +221,11 @@ public class FulfilmentService {
     }
 
     private PickTaskDto taskDto(PickTask t) {
-        List<PickLineDto> lines = pickLineRepo.findByPickTaskId(t.getId()).stream()
+        return taskDto(t, pickLineRepo.findByPickTaskId(t.getId()));
+    }
+
+    private PickTaskDto taskDto(PickTask t, List<PickLine> taskLines) {
+        List<PickLineDto> lines = taskLines.stream()
                 .map(pl -> new PickLineDto(pl.getId(), pl.getOrderLine().getProduct().getId(),
                         pl.getOrderLine().getProduct().getSku(), pl.getBin().getId(), pl.getBin().getCode(),
                         pl.getRequestedQty(), pl.getPickedQty()))

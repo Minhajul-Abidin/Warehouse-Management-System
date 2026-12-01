@@ -1,31 +1,47 @@
 # Warehouse Management System
 
-Spring Boot 4 backend (Java 25) + PostgreSQL. The database runs in Docker, so nobody has to install or configure Postgres by hand.
+Spring Boot 4 backend (Java 25) + Next.js frontend + PostgreSQL.
+
+The team shares one **Supabase** database with a full year of demo data (about 4,300 customer orders, 660 purchase orders, 200 products). A local Docker database is still available as an offline option.
 
 ## What you need
 
-- Docker Desktop (running)
 - JDK 25 (the project uses the Maven wrapper, so no separate Maven install)
+- Node.js (for the frontend)
+- Docker Desktop only if you want the optional local database
 
-## First-time setup
+## First-time setup (shared Supabase database)
 
 ```bash
 git clone https://github.com/tolgabyk/Warehouse-Management-System.git
 cd Warehouse-Management-System
 
-# 1. settings (defaults already match docker-compose.yml)
+# 1. settings
 cp .env.example .env
-#    open .env and replace JWT_SECRET (e.g. `openssl rand -base64 48`)
+#    open .env: set DB_PASSWORD (ask the team) and JWT_SECRET (e.g. `openssl rand -base64 48`)
 
-# 2. start the database
-docker compose up -d
-#    first start creates all tables and loads demo data (takes a few seconds)
-
-# 3. start the backend
+# 2. start the backend
 ./mvnw spring-boot:run
+
+# 3. start the frontend (second terminal)
+cd frontend
+npm install
+npm run dev
 ```
 
-The API is now on http://localhost:8080.
+The API is on http://localhost:8080 and the app on http://localhost:3000.
+
+The Supabase database already contains the tables and demo data. Do not run `schema.sql` or `seed.sql` against it, and announce any `ALTER TABLE` to the team first, because everyone shares the same data.
+
+## Optional: local Docker database
+
+Use this to work offline or to test destructive changes without touching the shared data. In `.env`, switch to the commented "Local Docker database" block, then:
+
+```bash
+docker compose up -d
+#    first start creates all tables and loads the (smaller) demo data from seed.sql
+./mvnw spring-boot:run
+```
 
 ## How Docker and the database fit together
 
@@ -37,6 +53,8 @@ The API is now on http://localhost:8080.
 - To look inside: `docker exec -it wms-db psql -U postgres -d wms`.
 
 ## Demo logins
+
+These work on both the Supabase and the local Docker database.
 
 | Email | Password | Role |
 |---|---|---|
