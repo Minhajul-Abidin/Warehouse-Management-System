@@ -111,7 +111,13 @@ function deriveInvoice(
     email: "—",
     issuedAt,
     dueAt: addDays(issuedAt, PAYMENT_TERM_DAYS),
-    status: order.status === "DELIVERED" ? "paid" : "unpaid",
+    // Dispatched orders count as paid; unpaid ones past the due date are overdue.
+    status:
+      order.status === "DISPATCHED"
+        ? "paid"
+        : addDays(issuedAt, PAYMENT_TERM_DAYS) < new Date().toISOString().slice(0, 10)
+          ? "overdue"
+          : "unpaid",
     lines,
     taxRate: TAX_RATE,
   };

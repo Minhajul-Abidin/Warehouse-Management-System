@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { PDFDownloadLink } from "@react-pdf/renderer";
+import { pdf } from "@react-pdf/renderer";
 import { Search, Download, Loader2 } from "lucide-react";
 import type { Invoice } from "@/types";
 import { InvoicePDF } from "./InvoicePDF";
@@ -21,6 +21,40 @@ const statusStyles: Record<Invoice["status"], string> = {
   overdue: "bg-red-50 text-red-700 ring-red-200",
 };
 
+const PAGE_SIZE = 50;
+
+/** Builds the PDF only when the user clicks (building one per row on load froze the page). */
+function PdfButton({ invoice, className, label }: { invoice: Invoice; className: string; label: string }) {
+  const [busy, setBusy] = useState(false);
+  async function download() {
+    setBusy(true);
+    try {
+      const blob = await pdf(<InvoicePDF invoice={invoice} />).toBlob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${invoice.id}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <button type="button" onClick={download} disabled={busy} className={className}>
+      {busy ? (
+        <>
+          <Loader2 size={13} className="animate-spin" /> Preparing
+        </>
+      ) : (
+        <>
+          <Download size={13} /> {label}
+        </>
+      )}
+    </button>
+  );
+}
+
 function invoiceTotal(inv: Invoice) {
   const sub = inv.lines.reduce((s, l) => s + l.qty * l.price, 0);
   return sub + sub * inv.taxRate;
@@ -29,6 +63,7 @@ function invoiceTotal(inv: Invoice) {
 export function InvoiceList({ invoices }: { invoices: Invoice[] }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FilterKey>("all");
+  const [limit, setLimit] = useState(PAGE_SIZE);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -42,6 +77,7 @@ export function InvoiceList({ invoices }: { invoices: Invoice[] }) {
       );
     });
   }, [invoices, query, filter]);
+  const visible = filtered.slice(0, limit);
 
   return (
     <>
@@ -52,7 +88,10 @@ export function InvoiceList({ invoices }: { invoices: Invoice[] }) {
         />
         <input
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setLimit(PAGE_SIZE);
+          }}
           placeholder="Search invoice, customer, or order…"
           className="form-input pl-9"
           type="search"
@@ -65,7 +104,10 @@ export function InvoiceList({ invoices }: { invoices: Invoice[] }) {
           return (
             <button
               key={f.key}
-              onClick={() => setFilter(f.key)}
+              onClick={() => {
+                setFilter(f.key);
+                setLimit(PAGE_SIZE);
+              }}
               className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-inset transition-colors ${
                 active
                   ? "bg-blue-600 text-white ring-blue-600"
@@ -91,7 +133,7 @@ export function InvoiceList({ invoices }: { invoices: Invoice[] }) {
         <>
           {/* Mobile cards */}
           <ul className="space-y-3 md:hidden">
-            {filtered.map((inv) => (
+            {visible.map((inv) => (
               <li
                 key={inv.id}
                 className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
@@ -115,23 +157,11 @@ export function InvoiceList({ invoices }: { invoices: Invoice[] }) {
                   <p className="text-sm font-semibold text-slate-900">
                     ${invoiceTotal(inv).toFixed(2)}
                   </p>
-                  <PDFDownloadLink
-                    document={<InvoicePDF invoice={inv} />}
-                    fileName={`${inv.id}.pdf`}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
-                  >
-                    {({ loading }) =>
-                      loading ? (
-                        <>
-                          <Loader2 size={13} className="animate-spin" /> …
-                        </>
-                      ) : (
-                        <>
-                          <Download size={13} /> PDF
-                        </>
-                      )
-                    }
-                  </PDFDownloadLink>
+                  <PdfButton
+                    invoice={inv}
+                    label="PDF"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-70"
+                  />
                 </div>
               </li>
             ))}
@@ -153,7 +183,7 @@ export function InvoiceList({ invoices }: { invoices: Invoice[] }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filtered.map((inv) => (
+                {visible.map((inv) => (
                   <tr key={inv.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3 font-medium text-slate-900">
                       {inv.id}
@@ -173,30 +203,32 @@ export function InvoiceList({ invoices }: { invoices: Invoice[] }) {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <PDFDownloadLink
-                        document={<InvoicePDF invoice={inv} />}
-                        fileName={`${inv.id}.pdf`}
-                        className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50"
-                      >
-                        {({ loading }) =>
-                          loading ? (
-                            <>
-                              <Loader2 size={13} className="animate-spin" />{" "}
-                              Preparing
-                            </>
-                          ) : (
-                            <>
-                              <Download size={13} /> Download
-                            </>
-                          )
-                        }
-                      </PDFDownloadLink>
+                      <PdfButton
+                        invoice={inv}
+                        label="Download"
+                        className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-70"
+                      />
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+
+          {filtered.length > visible.length && (
+            <div className="mt-4 flex flex-col items-center gap-2">
+              <p className="text-xs text-slate-500">
+                Showing {visible.length} of {filtered.length} invoices
+              </p>
+              <button
+                type="button"
+                onClick={() => setLimit((n) => n + PAGE_SIZE)}
+                className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+              >
+                Show more
+              </button>
+            </div>
+          )}
         </>
       )}
     </>
