@@ -30,6 +30,16 @@ public class Product {
     @Column(name = "active", nullable = false)
     private boolean active = true;
 
+    @Column(name = "category", length = 100)
+    private String category;
+
+    @Column(name = "price", nullable = false, precision = 12, scale = 2)
+    private BigDecimal price = BigDecimal.ZERO;
+
+    /** What we pay the supplier per unit (used for profit reports). */
+    @Column(name = "cost_price", nullable = false, precision = 12, scale = 2)
+    private BigDecimal costPrice = BigDecimal.ZERO;
+
     public Long getId() {
         return id;
     }
@@ -73,4 +83,11 @@ public class Product {
     public void setActive(boolean active) {
         this.active = active;
     }
+
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = category; }
+    public BigDecimal getPrice() { return price; }
+    public void setPrice(BigDecimal price) { this.price = price; }
+    public BigDecimal getCostPrice() { return costPrice; }
+    public void setCostPrice(BigDecimal costPrice) { this.costPrice = costPrice; }
 }

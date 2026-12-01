@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
-import { X, Mail, Phone, Clock, User, Tag } from "lucide-react";
-import type { Supplier } from "@/types";
+import { X, Mail, Phone, User } from "lucide-react";
+import type { SupplierInfo } from "@/lib/api";
 
 export function SupplierDetailSheet({
   supplier,
   onClose,
 }: {
-  supplier: Supplier | null;
+  supplier: SupplierInfo | null;
   onClose: () => void;
 }) {
   useEffect(() => {
@@ -25,14 +25,6 @@ export function SupplierDetailSheet({
 
   if (!supplier) return null;
 
-  const perf = supplier.onTimePct;
-  const perfTone =
-    perf >= 95
-      ? "text-emerald-600 bg-emerald-50 ring-emerald-200"
-      : perf >= 85
-        ? "text-amber-600 bg-amber-50 ring-amber-200"
-        : "text-red-600 bg-red-50 ring-red-200";
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 md:items-center"
@@ -47,12 +39,9 @@ export function SupplierDetailSheet({
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 md:px-6 md:py-4">
-          <div className="min-w-0">
-            <h2 className="truncate text-base font-semibold text-slate-900 md:text-lg">
-              {supplier.name}
-            </h2>
-            <p className="text-xs text-slate-500">{supplier.category}</p>
-          </div>
+          <h2 className="truncate text-base font-semibold text-slate-900 md:text-lg">
+            {supplier.name}
+          </h2>
           <button
             onClick={onClose}
             className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"
@@ -64,69 +53,11 @@ export function SupplierDetailSheet({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-4 py-4 md:px-6">
-          {/* Status + performance */}
-          <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                Status
-              </p>
-              <p
-                className={`mt-0.5 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${
-                  supplier.active
-                    ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
-                    : "bg-slate-100 text-slate-600 ring-slate-200"
-                }`}
-              >
-                {supplier.active ? "Active" : "Inactive"}
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                On-time
-              </p>
-              <p
-                className={`mt-0.5 inline-flex rounded-full px-2 py-0.5 text-sm font-semibold ring-1 ring-inset ${perfTone}`}
-              >
-                {perf}%
-              </p>
-            </div>
-          </div>
-
-          {/* Contact info */}
           <h3 className="mb-2 text-sm font-semibold text-slate-900">Contact</h3>
           <ul className="space-y-3 text-sm">
-            <Row
-              icon={<User size={16} />}
-              label="Contact"
-              value={supplier.contact}
-            />
-            <Row
-              icon={<Mail size={16} />}
-              label="Email"
-              value={supplier.email}
-            />
-            <Row
-              icon={<Phone size={16} />}
-              label="Phone"
-              value={supplier.phone}
-            />
-          </ul>
-
-          {/* Details */}
-          <h3 className="mb-2 mt-5 text-sm font-semibold text-slate-900">
-            Details
-          </h3>
-          <ul className="space-y-3 text-sm">
-            <Row
-              icon={<Tag size={16} />}
-              label="Category"
-              value={supplier.category}
-            />
-            <Row
-              icon={<Clock size={16} />}
-              label="Lead time"
-              value={`${supplier.leadTimeDays} days`}
-            />
+            <Row icon={<User size={16} />} label="Contact" value={supplier.contactName ?? "-"} />
+            <Row icon={<Mail size={16} />} label="Email" value={supplier.email ?? "-"} />
+            <Row icon={<Phone size={16} />} label="Phone" value={supplier.phone ?? "-"} />
           </ul>
         </div>
 

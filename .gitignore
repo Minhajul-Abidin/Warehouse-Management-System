@@ -34,3 +34,7 @@ build/
 
 ### Secrets ###
 .env
+
+.env.supabase
+
+.DS_Store

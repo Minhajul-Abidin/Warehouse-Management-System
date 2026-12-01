@@ -1,19 +1,42 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { products } from "@/data/mock";
-import type { StockMovement } from "@/types";
+import {
+  adjustStock,
+  getBins,
+  getProducts,
+  type BinInfo,
+} from "@/lib/api";
+import { useSession } from "@/lib/auth";
+import type { Product } from "@/types";
 
 export function RecordMovementSheet({
   open,
   onClose,
-  onSubmit,
+  onRecorded,
 }: {
   open: boolean;
   onClose: () => void;
-  onSubmit: (m: StockMovement) => void;
+  onRecorded: () => void;
 }) {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [bins, setBins] = useState<BinInfo[]>([]);
+  const { session } = useSession();
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setError(null);
+    Promise.all([getProducts(), getBins()])
+      .then(([p, b]) => {
+        setProducts(p);
+        setBins(b);
+      })
+      .catch((e: Error) => setError(e.message));
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
@@ -38,11 +61,11 @@ export function RecordMovementSheet({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label="Record movement"
+        aria-label="Record stock count"
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 md:px-6 md:py-4">
           <h2 className="text-base font-semibold text-slate-900 md:text-lg">
-            Record movement
+            Record stock count
           </h2>
           <button
             onClick={onClose}
@@ -56,26 +79,29 @@ export function RecordMovementSheet({
         <form
           id="movement-form"
           className="flex-1 space-y-4 overflow-y-auto px-4 py-4 md:px-6 md:py-5"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
             const data = new FormData(e.currentTarget);
-            const productName = String(data.get("product"));
-            const type = String(data.get("type")) as StockMovement["type"];
-            const rawQty = Number(data.get("qty")) || 0;
-            const qty =
-              type === "out" || type === "adjustment"
-                ? -Math.abs(rawQty)
-                : Math.abs(rawQty);
-
-            onSubmit({
-              id: `m${Date.now()}`,
-              productName,
-              type,
-              qty,
-              user: String(data.get("user")) || "You",
-              date: new Date().toISOString().slice(0, 10),
-            });
-            onClose();
+            setSaving(true);
+            setError(null);
+            try {
+              await adjustStock(
+                Number(data.get("product")),
+                Number(data.get("bin")),
+                Number(data.get("qty")),
+                session?.user.id ?? null,
+              );
+              onRecorded();
+              onClose();
+            } catch (err) {
+              setError(
+                (err as Error).message.includes("(403)")
+                  ? "Your role is not allowed to record stock counts."
+                  : (err as Error).message,
+              );
+            } finally {
+              setSaving(false);
+            }
           }}
         >
           <label className="block">
@@ -85,60 +111,51 @@ export function RecordMovementSheet({
             <select name="product" required className="form-input">
               <option value="">Select a product…</option>
               {products.map((p) => (
-                <option key={p.id} value={p.name}>
+                <option key={p.id} value={p.id}>
                   {p.name} ({p.sku})
                 </option>
               ))}
             </select>
           </label>
 
-          <div className="grid grid-cols-2 gap-4">
-            <label className="block">
-              <span className="mb-1 block text-xs font-medium text-slate-600">
-                Type
-              </span>
-              <select
-                name="type"
-                required
-                className="form-input"
-                defaultValue="in"
-              >
-                <option value="in">In</option>
-                <option value="out">Out</option>
-                <option value="adjustment">Adjustment</option>
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-xs font-medium text-slate-600">
-                Quantity
-              </span>
-              <input
-                name="qty"
-                type="number"
-                min={1}
-                defaultValue={1}
-                required
-                className="form-input"
-              />
-            </label>
-          </div>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-slate-600">
+              Bin
+            </span>
+            <select name="bin" required className="form-input">
+              <option value="">Select a bin…</option>
+              {bins.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.code} ({b.zoneName})
+                </option>
+              ))}
+            </select>
+          </label>
 
           <label className="block">
             <span className="mb-1 block text-xs font-medium text-slate-600">
-              Performed by
+              Counted quantity in this bin
             </span>
             <input
-              name="user"
-              defaultValue="John Doe"
+              name="qty"
+              type="number"
+              min={0}
+              defaultValue={0}
+              required
               className="form-input"
-              placeholder="Your name"
             />
           </label>
 
-          <p className="text-xs text-slate-500">
-            In adds stock · Out removes stock · Adjustment can go either way
-            (we&aposll treat it as a decrease for now).
+          <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            Performed by: <span className="font-medium text-slate-900">{session?.user.name ?? "unknown"}</span>
           </p>
+
+          <p className="text-xs text-slate-500">
+            Enter what you actually counted. The system records the difference
+            as an adjustment.
+          </p>
+
+          {error && <p className="text-sm text-red-600">{error}</p>}
         </form>
 
         <div className="flex gap-3 border-t border-slate-200 px-4 py-3 md:px-6 md:py-4">
@@ -152,9 +169,10 @@ export function RecordMovementSheet({
           <button
             type="submit"
             form="movement-form"
-            className="flex-1 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 md:flex-none"
+            disabled={saving}
+            className="flex-1 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 md:flex-none"
           >
-            Record
+            {saving ? "Saving…" : "Record"}
           </button>
         </div>
       </div>

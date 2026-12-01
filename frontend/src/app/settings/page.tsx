@@ -3,13 +3,11 @@
 import { useEffect, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Save, User, Bell, Palette, Warehouse } from "lucide-react";
+import { roleLabel, useSession } from "@/lib/auth";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useLocalStorage } from "@/lib/use-local-storage";
 
 type Settings = {
-  name: string;
-  email: string;
-  role: string;
   emailNotif: boolean;
   lowStockAlert: boolean;
   orderNotif: boolean;
@@ -20,9 +18,6 @@ type Settings = {
 };
 
 const defaults: Settings = {
-  name: "John Doe",
-  email: "john@wms.local",
-  role: "Warehouse Manager",
   emailNotif: true,
   lowStockAlert: true,
   orderNotif: false,
@@ -34,10 +29,15 @@ const defaults: Settings = {
 
 const STORAGE_KEY = "wms-settings";
 
+const initials = (name: string) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+
 export default function SettingsPage() {
   const [stored, setStored] = useLocalStorage<Settings>(STORAGE_KEY, defaults);
   const [draft, setDraft] = useState<Settings | null>(null);
   const [saved, setSaved] = useState(false);
+  const { session } = useSession();
+  const user = session?.user;
 
   // Display the draft (unsaved edits) if present, otherwise the stored values
   const settings: Settings = draft ?? stored;
@@ -71,36 +71,39 @@ export default function SettingsPage() {
       <PageHeader title="Settings" subtitle="Preferences & configuration" />
 
       <div className="mx-auto max-w-3xl space-y-4">
-        {/* Profile */}
+        {/* Profile: who is logged in */}
         <Section
           title="Profile"
-          description="Your account information"
+          description="The account you are signed in with"
           icon={User}
         >
-          <div className="space-y-4">
-            <Field label="Full name">
-              <input
-                value={settings.name}
-                onChange={(e) => update("name", e.target.value)}
-                className="form-input"
-              />
-            </Field>
-            <Field label="Email">
-              <input
-                type="email"
-                value={settings.email}
-                onChange={(e) => update("email", e.target.value)}
-                className="form-input"
-              />
-            </Field>
-            <Field label="Role">
-              <input
-                value={settings.role}
-                onChange={(e) => update("role", e.target.value)}
-                className="form-input"
-              />
-            </Field>
-          </div>
+          {user ? (
+            <div className="space-y-4">
+              <div className="flex items-center gap-4">
+                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-blue-600 text-lg font-semibold text-white">
+                  {initials(user.name) || "?"}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-base font-semibold text-slate-900">{user.name}</p>
+                  <p className="truncate text-sm text-slate-500">{user.email}</p>
+                </div>
+              </div>
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+                <Info label="Role" value={roleLabel(user.role)} />
+                <Info label="Account status" value={user.active ? "Active" : "Disabled"} />
+                <Info label="User ID" value={`#${user.id}`} />
+                <Info
+                  label="Session expires"
+                  value={new Date(session.expiresMs).toLocaleString()}
+                />
+              </dl>
+              <p className="text-xs text-slate-500">
+                Name, email and role are managed by an administrator.
+              </p>
+            </div>
+          ) : (
+            <p className="text-sm text-slate-500">Not signed in.</p>
+          )}
         </Section>
 
         {/* Notifications */}
@@ -232,6 +235,15 @@ function Section({
       </header>
       <div className="px-4 py-4 md:px-5 md:py-5">{children}</div>
     </section>
+  );
+}
+
+function Info({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-xs font-medium text-slate-500">{label}</dt>
+      <dd className="mt-0.5 text-slate-900">{value}</dd>
+    </div>
   );
 }
 

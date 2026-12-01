@@ -5,6 +5,9 @@ export type Product = {
   category: string;
   qty: number;
   price: number;
+  costPrice?: number;
+  unit?: string;
+  active?: boolean;
   reorderLevel: number;
   location: string;
   status: "in-stock" | "low-stock" | "out-of-stock";
