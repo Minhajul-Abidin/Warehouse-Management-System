@@ -10,6 +10,7 @@ import {
   Bot,
   Receipt,
   ShoppingCart,
+  Users,
 } from "lucide-react";
 
 export type NavItem = {
@@ -26,6 +27,7 @@ export const sidebarNav: NavItem[] = [
   { href: "/assistant", label: "Assistant", icon: Bot },
   { href: "/stock", label: "Stock", icon: ArrowLeftRight },
   { href: "/suppliers", label: "Suppliers", icon: Truck },
+  { href: "/crm", label: "CRM", icon: Users },
   { href: "/reports", label: "Reports", icon: BarChart3 },
   { href: "/billing", label: "Billing", icon: Receipt },
   { href: "/settings", label: "Settings", icon: Settings },
@@ -43,6 +45,7 @@ export const bottomNavPrimary: NavItem[] = [
 export const moreMenuNav: NavItem[] = [
   { href: "/assistant", label: "Assistant", icon: Bot },
   { href: "/suppliers", label: "Suppliers", icon: Truck },
+  { href: "/crm", label: "CRM", icon: Users },
   { href: "/reports", label: "Reports", icon: BarChart3 },
   { href: "/billing", label: "Billing", icon: Receipt },
   { href: "/settings", label: "Settings", icon: Settings },
