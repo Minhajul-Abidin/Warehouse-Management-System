@@ -2,7 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { adjustStock, createProduct, getBins, updateProduct, type BinInfo } from "@/lib/api";
+import {
+  adjustStock,
+  createProduct,
+  getBins,
+  updateProduct,
+  type BinInfo,
+} from "@/lib/api";
 import { useSession } from "@/lib/auth";
 import type { Product } from "@/types";
 
@@ -14,7 +20,9 @@ type Props = {
 };
 
 function friendly(message: string): string {
-  return message.includes("(403)") ? "Your role is not allowed to change products." : message;
+  return message.includes("(403)")
+    ? "Your role is not allowed to change products."
+    : message;
 }
 
 export function ProductFormSheet({ open, onClose, onSaved, initial }: Props) {
@@ -32,10 +40,6 @@ export function ProductFormSheet({ open, onClose, onSaved, initial }: Props) {
       .then(setBins)
       .catch(() => setBins([]));
   }, [open, isEdit]);
-
-  useEffect(() => {
-    if (open) setError(null);
-  }, [open, initial]);
 
   // Lock body scroll while open
   useEffect(() => {
@@ -148,7 +152,9 @@ export function ProductFormSheet({ open, onClose, onSaved, initial }: Props) {
             <Field label="Category">
               <input
                 name="category"
-                defaultValue={initial?.category === "Uncategorised" ? "" : initial?.category}
+                defaultValue={
+                  initial?.category === "Uncategorised" ? "" : initial?.category
+                }
                 className="form-input"
                 placeholder="Hardware"
               />
@@ -192,13 +198,19 @@ export function ProductFormSheet({ open, onClose, onSaved, initial }: Props) {
 
           {isEdit ? (
             <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
-              Current stock: {initial?.qty ?? 0} ({initial?.location ?? "-"}). To change quantities,
-              record a stock count on the Stock page.
+              Current stock: {initial?.qty ?? 0} ({initial?.location ?? "-"}).
+              To change quantities, record a stock count on the Stock page.
             </p>
           ) : (
             <div className="grid grid-cols-2 gap-4">
               <Field label="Opening quantity">
-                <input name="qty" type="number" min={0} defaultValue={0} className="form-input" />
+                <input
+                  name="qty"
+                  type="number"
+                  min={0}
+                  defaultValue={0}
+                  className="form-input"
+                />
               </Field>
               <Field label="Bin">
                 <select name="bin" className="form-input" defaultValue="">
@@ -239,10 +251,18 @@ export function ProductFormSheet({ open, onClose, onSaved, initial }: Props) {
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-medium text-slate-600">{label}</span>
+      <span className="mb-1 block text-xs font-medium text-slate-600">
+        {label}
+      </span>
       {children}
     </label>
   );

@@ -101,12 +101,6 @@ export async function authFetch(
   const res = await fetch(input, { ...init, headers });
   if (res.status === 401) {
     clearSession();
-    if (
-      typeof window !== "undefined" &&
-      window.location.pathname !== "/login"
-    ) {
-      window.location.href = "/login";
-    }
   }
   return res;
 }
@@ -132,12 +126,3 @@ export function useSession(): { session: Session | null; ready: boolean } {
   }, []);
   return state;
 }
-
-// export type Session = {
-//   email: string;
-//   name: string;
-//   role: string;
-//   loggedInAt: string;
-// };
-
-// export const AUTH_KEY = "wms-auth";

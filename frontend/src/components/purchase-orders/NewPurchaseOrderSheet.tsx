@@ -33,11 +33,7 @@ export function NewPurchaseOrderSheet({
 
   useEffect(() => {
     if (!open) return;
-    setError(null);
-    setSupplierId("");
-    setExpected("");
-    setLines([]);
-    setPick("");
+
     Promise.all([getSuppliers(), getProductOptions()])
       .then(([s, p]) => {
         setSuppliers(s);
@@ -61,7 +57,9 @@ export function NewPurchaseOrderSheet({
   if (!open) return null;
 
   const byId = new Map(products.map((p) => [p.id, p]));
-  const available = products.filter((p) => !lines.some((l) => l.productId === p.id));
+  const available = products.filter(
+    (p) => !lines.some((l) => l.productId === p.id),
+  );
 
   function addLine() {
     if (!pick) return;
@@ -73,11 +71,20 @@ export function NewPurchaseOrderSheet({
     setError(null);
     if (!supplierId) return setError("Choose a supplier");
     if (lines.length === 0) return setError("Add at least one product");
-    const payload = lines.map((l) => ({ productId: l.productId, quantity: Number(l.qty) }));
-    if (payload.some((l) => !(l.quantity > 0))) return setError("Every quantity must be above zero");
+    const payload = lines.map((l) => ({
+      productId: l.productId,
+      quantity: Number(l.qty),
+    }));
+    if (payload.some((l) => !(l.quantity > 0)))
+      return setError("Every quantity must be above zero");
     setSaving(true);
     try {
-      await createPurchaseOrder(Number(supplierId), expected || null, getSession()?.user.id ?? null, payload);
+      await createPurchaseOrder(
+        Number(supplierId),
+        expected || null,
+        getSession()?.user.id ?? null,
+        payload,
+      );
       onCreated();
       onClose();
     } catch (e) {
@@ -88,7 +95,10 @@ export function NewPurchaseOrderSheet({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 md:items-center" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 md:items-center"
+      onClick={onClose}
+    >
       <div
         className="flex max-h-[90vh] w-full flex-col rounded-t-2xl bg-white shadow-xl md:max-w-lg md:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
@@ -97,7 +107,9 @@ export function NewPurchaseOrderSheet({
         aria-label="New purchase order"
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 md:px-6 md:py-4">
-          <h2 className="text-base font-semibold text-slate-900 md:text-lg">New purchase order</h2>
+          <h2 className="text-base font-semibold text-slate-900 md:text-lg">
+            New purchase order
+          </h2>
           <button
             onClick={onClose}
             className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"
@@ -110,7 +122,11 @@ export function NewPurchaseOrderSheet({
         <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 md:px-6">
           <label className="block text-sm font-medium text-slate-900">
             Supplier
-            <select value={supplierId} onChange={(e) => setSupplierId(e.target.value)} className="form-input mt-1 w-full">
+            <select
+              value={supplierId}
+              onChange={(e) => setSupplierId(e.target.value)}
+              className="form-input mt-1 w-full"
+            >
               <option value="">Choose a supplier…</option>
               {suppliers.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -122,13 +138,22 @@ export function NewPurchaseOrderSheet({
 
           <label className="block text-sm font-medium text-slate-900">
             Expected delivery (optional)
-            <input type="date" value={expected} onChange={(e) => setExpected(e.target.value)} className="form-input mt-1 w-full" />
+            <input
+              type="date"
+              value={expected}
+              onChange={(e) => setExpected(e.target.value)}
+              className="form-input mt-1 w-full"
+            />
           </label>
 
           <div>
             <p className="mb-1 text-sm font-medium text-slate-900">Products</p>
             <div className="flex gap-2">
-              <select value={pick} onChange={(e) => setPick(e.target.value)} className="form-input min-w-0 flex-1">
+              <select
+                value={pick}
+                onChange={(e) => setPick(e.target.value)}
+                className="form-input min-w-0 flex-1"
+              >
                 <option value="">Choose a product…</option>
                 {available.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -148,23 +173,40 @@ export function NewPurchaseOrderSheet({
             {lines.length > 0 && (
               <ul className="mt-3 divide-y divide-slate-100 rounded-lg border border-slate-200">
                 {lines.map((l) => (
-                  <li key={l.productId} className="flex items-center gap-3 px-3 py-2.5">
+                  <li
+                    key={l.productId}
+                    className="flex items-center gap-3 px-3 py-2.5"
+                  >
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-slate-900">{byId.get(l.productId)?.name}</p>
-                      <p className="text-xs text-slate-500">{byId.get(l.productId)?.sku}</p>
+                      <p className="truncate text-sm font-medium text-slate-900">
+                        {byId.get(l.productId)?.name}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {byId.get(l.productId)?.sku}
+                      </p>
                     </div>
                     <input
                       type="number"
                       min={1}
                       value={l.qty}
                       onChange={(e) =>
-                        setLines((ls) => ls.map((x) => (x.productId === l.productId ? { ...x, qty: e.target.value } : x)))
+                        setLines((ls) =>
+                          ls.map((x) =>
+                            x.productId === l.productId
+                              ? { ...x, qty: e.target.value }
+                              : x,
+                          ),
+                        )
                       }
                       className="form-input w-24"
                       aria-label="Quantity"
                     />
                     <button
-                      onClick={() => setLines((ls) => ls.filter((x) => x.productId !== l.productId))}
+                      onClick={() =>
+                        setLines((ls) =>
+                          ls.filter((x) => x.productId !== l.productId),
+                        )
+                      }
                       className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"
                       aria-label="Remove"
                     >

@@ -7,7 +7,7 @@ import { X, Boxes, LogOut } from "lucide-react";
 import type { NavItem } from "./nav-config";
 import { moreMenuNav, sidebarNav } from "./nav-config";
 import { useLocalStorage } from "@/lib/use-local-storage";
-import { useAuth } from "@/components/auth/AuthProvider";
+import { useSession, logout, roleLabel } from "@/lib/auth";
 
 export function MoreDrawer({
   open,
@@ -16,20 +16,15 @@ export function MoreDrawer({
   open: boolean;
   onClose: () => void;
 }) {
-  const { user, logout } = useAuth();
-
   const pathname = usePathname();
-
+  const { session } = useSession();
   const [settings] = useLocalStorage<{ name?: string; role?: string }>(
     "wms-settings",
     {},
   );
-  // const name = settings.name ?? "John Doe";
-  // const role = settings.role ?? "Warehouse Manager";
 
-  const name = settings.name ?? user?.name ?? "User";
-  const role = settings.role ?? user?.role ?? "Warehouse Manager";
-
+  const name = session?.user.name ?? settings.name ?? "Guest";
+  const role = session ? roleLabel(session.user.role) : (settings.role ?? "");
   const initials = name
     .split(" ")
     .map((n) => n[0])

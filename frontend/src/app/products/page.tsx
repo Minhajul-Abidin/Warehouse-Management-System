@@ -44,12 +44,15 @@ export default function ProductsPage() {
       />
 
       {error && (
-        <p className="mb-4 text-sm text-red-600">Backend not reachable: {error}</p>
+        <p className="mb-4 text-sm text-red-600">
+          Backend not reachable: {error}
+        </p>
       )}
 
       <ProductList products={products} onEdit={openEdit} onAdd={openAdd} />
 
       <ProductFormSheet
+        key={sheetOpen ? `form-${editing?.id ?? "new"}` : "closed"}
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
         onSaved={load}
