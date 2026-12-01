@@ -2,12 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import {
-  adjustStock,
-  getBins,
-  getProducts,
-  type BinInfo,
-} from "@/lib/api";
+import { adjustStock, getBins, getProducts, type BinInfo } from "@/lib/api";
 import { useSession } from "@/lib/auth";
 import type { Product } from "@/types";
 
@@ -28,7 +23,7 @@ export function RecordMovementSheet({
 
   useEffect(() => {
     if (!open) return;
-    setError(null);
+
     Promise.all([getProducts(), getBins()])
       .then(([p, b]) => {
         setProducts(p);
@@ -147,7 +142,10 @@ export function RecordMovementSheet({
           </label>
 
           <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
-            Performed by: <span className="font-medium text-slate-900">{session?.user.name ?? "unknown"}</span>
+            Performed by:{" "}
+            <span className="font-medium text-slate-900">
+              {session?.user.name ?? "unknown"}
+            </span>
           </p>
 
           <p className="text-xs text-slate-500">

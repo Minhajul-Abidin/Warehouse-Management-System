@@ -7,12 +7,16 @@ import { answer } from "@/lib/assistant/engine";
 import { backendData } from "@/lib/assistant/data";
 import type { Answer } from "@/lib/assistant/types";
 
-type Msg = { role: "user" | "bot"; text: string; table?: Answer["table"]; suggestions?: string[] };
+type Msg = {
+  role: "user" | "bot";
+  text: string;
+  table?: Answer["table"];
+  suggestions?: string[];
+};
 
 const START: Msg = {
   role: "bot",
-  text:
-    "Hi! I'm the warehouse assistant. I can look up products, stock, orders, purchase orders and suppliers, and build quick reports. I'm **read-only**: I can't change anything.",
+  text: "Hi! I'm the warehouse assistant. I can look up products, stock, orders, purchase orders and suppliers, and build quick reports. I'm **read-only**: I can't change anything.",
   suggestions: [
     "What is low on stock?",
     "Overview",
@@ -30,13 +34,15 @@ function Rich({ text }: { text: string }) {
       {text.split("\n").map((line, i) => (
         <Fragment key={i}>
           {i > 0 && <br />}
-          {line.split(/(\*\*[^*]+\*\*)/g).map((part, j) =>
-            part.startsWith("**") && part.endsWith("**") ? (
-              <strong key={j}>{part.slice(2, -2)}</strong>
-            ) : (
-              <Fragment key={j}>{part}</Fragment>
-            ),
-          )}
+          {line
+            .split(/(\*\*[^*]+\*\*)/g)
+            .map((part, j) =>
+              part.startsWith("**") && part.endsWith("**") ? (
+                <strong key={j}>{part.slice(2, -2)}</strong>
+              ) : (
+                <Fragment key={j}>{part}</Fragment>
+              ),
+            )}
         </Fragment>
       ))}
     </>
@@ -65,7 +71,10 @@ export default function AssistantPage() {
     } catch {
       setMessages((m) => [
         ...m,
-        { role: "bot", text: "I couldn't reach the backend. Is it running, and are you still logged in?" },
+        {
+          role: "bot",
+          text: "I couldn't reach the backend. Is it running, and are you still logged in?",
+        },
       ]);
     } finally {
       setBusy(false);
@@ -74,22 +83,34 @@ export default function AssistantPage() {
 
   return (
     <>
-      <PageHeader title="Assistant" subtitle="Ask about stock, orders and suppliers (read-only)" />
-      <div className="flex h-[calc(100vh-220px)] min-h-[360px] flex-col rounded-xl border border-gray-200 bg-white">
+      <PageHeader
+        title="Assistant"
+        subtitle="Ask about stock, orders and suppliers (read-only)"
+      />
+      <div className="flex h-[calc(100vh-220px)] min-h-90 flex-col rounded-xl border border-gray-200 bg-white">
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
           {messages.map((m, i) => (
-            <div key={i} className={`flex gap-3 ${m.role === "user" ? "flex-row-reverse" : ""}`}>
+            <div
+              key={i}
+              className={`flex gap-3 ${m.role === "user" ? "flex-row-reverse" : ""}`}
+            >
               <div
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                  m.role === "user" ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-600"
+                  m.role === "user"
+                    ? "bg-blue-600 text-white"
+                    : "bg-gray-100 text-gray-600"
                 }`}
               >
                 {m.role === "user" ? <User size={16} /> : <Bot size={16} />}
               </div>
-              <div className={`max-w-[85%] space-y-2 ${m.role === "user" ? "items-end" : ""}`}>
+              <div
+                className={`max-w-[85%] space-y-2 ${m.role === "user" ? "items-end" : ""}`}
+              >
                 <div
                   className={`rounded-2xl px-4 py-2.5 text-sm ${
-                    m.role === "user" ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-900"
+                    m.role === "user"
+                      ? "bg-blue-600 text-white"
+                      : "bg-gray-100 text-gray-900"
                   }`}
                 >
                   <Rich text={m.text} />
@@ -100,7 +121,10 @@ export default function AssistantPage() {
                       <thead className="bg-gray-50 text-gray-600">
                         <tr>
                           {m.table.headers.map((h) => (
-                            <th key={h} className="whitespace-nowrap px-3 py-2 font-medium">
+                            <th
+                              key={h}
+                              className="whitespace-nowrap px-3 py-2 font-medium"
+                            >
                               {h}
                             </th>
                           ))}
@@ -110,7 +134,10 @@ export default function AssistantPage() {
                         {m.table.rows.map((r, ri) => (
                           <tr key={ri} className="border-t border-gray-100">
                             {r.map((c, ci) => (
-                              <td key={ci} className="whitespace-nowrap px-3 py-1.5 text-gray-800">
+                              <td
+                                key={ci}
+                                className="whitespace-nowrap px-3 py-1.5 text-gray-800"
+                              >
                                 {c}
                               </td>
                             ))}
@@ -137,7 +164,9 @@ export default function AssistantPage() {
               </div>
             </div>
           ))}
-          {busy && <div className="pl-11 text-sm text-gray-500">Looking that up…</div>}
+          {busy && (
+            <div className="pl-11 text-sm text-gray-500">Looking that up…</div>
+          )}
           <div ref={endRef} />
         </div>
         <form

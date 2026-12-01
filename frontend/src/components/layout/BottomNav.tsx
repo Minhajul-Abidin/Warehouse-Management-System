@@ -31,7 +31,7 @@ export function BottomNav({ onMoreClick }: { onMoreClick: () => void }) {
                 }`}
               >
                 <Icon size={20} strokeWidth={isActive ? 2.4 : 2} />
-                <span>{item.label}</span>
+                <span className="text-center leading-tight">{item.label}</span>
               </Link>
             </li>
           );

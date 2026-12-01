@@ -19,11 +19,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (ready && !session && !onLoginPage) router.replace("/login");
   }, [ready, session, onLoginPage, router]);
 
-  // The login page is shown on its own, without sidebar and top bar.
   if (onLoginPage) return <>{children}</>;
 
-  // Nothing is shown until we know the user is logged in.
-  if (!ready || !session) return null;
+  const blocked = !ready || !session;
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50">
@@ -40,6 +38,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <BottomNav onMoreClick={() => setDrawerOpen(true)} />
 
       <MoreDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+
+      {blocked && (
+        <div className="fixed inset-0 z-100 grid place-items-center bg-slate-50">
+          <div className="flex flex-col items-center gap-3">
+            <div className="h-6 w-6 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+            <p className="text-sm text-slate-500">Loading…</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -30,12 +30,15 @@ export default function StockPage() {
       />
 
       {error && (
-        <p className="mb-4 text-sm text-red-600">Backend not reachable: {error}</p>
+        <p className="mb-4 text-sm text-red-600">
+          Backend not reachable: {error}
+        </p>
       )}
 
       <MovementFeed movements={movements} onRecord={() => setSheetOpen(true)} />
 
       <RecordMovementSheet
+        key={sheetOpen ? "open" : "closed"}
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
         onRecorded={reload}

@@ -7,7 +7,10 @@ export function TopProducts({ movements }: { movements: StockMovement[] }) {
   const totals = new Map<string, number>();
   for (const m of movements) {
     if (m.type === "out") {
-      totals.set(m.productName, (totals.get(m.productName) ?? 0) + Math.abs(m.qty));
+      totals.set(
+        m.productName,
+        (totals.get(m.productName) ?? 0) + Math.abs(m.qty),
+      );
     }
   }
   const top = [...totals.entries()]
@@ -17,9 +20,15 @@ export function TopProducts({ movements }: { movements: StockMovement[] }) {
   const max = Math.max(1, ...top.map((p) => p.picked));
 
   return (
-    <ChartCard title="Most Picked Products" subtitle="Units that left the warehouse">
+    <ChartCard
+      title="Most Picked Products"
+      subtitle="Units that left the warehouse"
+    >
       {top.length === 0 ? (
-        <p className="text-sm text-slate-500">Nothing has been picked yet.</p>
+        <p className="py-16 text-center text-sm text-slate-500">
+          Nothing has been picked yet. Stock movements of type &ldquo;out&rdquo;
+          will appear here.
+        </p>
       ) : (
         <ul className="space-y-3">
           {top.map((p, i) => {

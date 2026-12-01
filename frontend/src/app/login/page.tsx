@@ -32,7 +32,11 @@ export default function LoginPage() {
       router.replace("/");
     } catch (err) {
       const msg = (err as Error).message;
-      setError(msg.includes("Failed to fetch") ? "Cannot reach the server. Is the backend running?" : msg);
+      setError(
+        msg.includes("Failed to fetch")
+          ? "Cannot reach the server. Is the backend running?"
+          : msg,
+      );
     } finally {
       setBusy(false);
     }
@@ -53,7 +57,9 @@ export default function LoginPage() {
 
         <form onSubmit={submit} className="space-y-4">
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-slate-600">Email</span>
+            <span className="mb-1 block text-xs font-medium text-slate-600">
+              Email
+            </span>
             <input
               type="email"
               required
@@ -65,7 +71,9 @@ export default function LoginPage() {
             />
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-slate-600">Password</span>
+            <span className="mb-1 block text-xs font-medium text-slate-600">
+              Password
+            </span>
             <input
               type="password"
               required
@@ -107,9 +115,59 @@ export default function LoginPage() {
               </button>
             ))}
           </div>
-          <p className="mt-2 text-xs text-slate-400">Click one to fill in the form. Remove this box before a real deployment.</p>
+          <p className="mt-2 text-xs text-slate-400">
+            Click one to fill in the form. Remove this box before a real
+            deployment.
+          </p>
         </div>
       </div>
     </div>
   );
 }
+
+// "use client";
+
+// import { useEffect } from "react";
+// import { useRouter } from "next/navigation";
+// import { Boxes } from "lucide-react";
+// import { useAuth } from "@/components/auth/AuthProvider";
+// import { LoginForm } from "@/components/auth/LoginForm";
+
+// export default function LoginPage() {
+//   const { user, loading } = useAuth();
+//   const router = useRouter();
+
+//   // Already signed in → send home
+//   useEffect(() => {
+//     if (!loading && user) router.replace("/");
+//   }, [user, loading, router]);
+
+//   return (
+//     <div className="grid min-h-screen place-items-center bg-linear-to-br from-slate-50 to-slate-100 p-4">
+//       <div className="w-full max-w-md">
+//         {/* Brand */}
+//         <div className="mb-8 text-center">
+//           <span className="inline-grid h-14 w-14 place-items-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/20">
+//             <Boxes size={28} />
+//           </span>
+//           <h1 className="mt-4 text-2xl font-bold text-slate-900">
+//             Welcome back
+//           </h1>
+//           <p className="mt-1 text-sm text-slate-500">
+//             Sign in to your WMS account
+//           </p>
+//         </div>
+
+//         {/* Card */}
+//         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xl md:p-8">
+//           <LoginForm />
+//         </div>
+
+//         {/* Demo hint */}
+//         <p className="mt-6 text-center text-xs text-slate-400">
+//           Demo mode — any email + password (min 4 chars) works
+//         </p>
+//       </div>
+//     </div>
+//   );
+// }

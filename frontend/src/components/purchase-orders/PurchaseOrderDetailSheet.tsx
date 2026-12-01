@@ -28,7 +28,9 @@ const PO_COLOR: Record<string, string> = {
 };
 export function PoStatusBadge({ status }: { status: string }) {
   return (
-    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${PO_COLOR[status] ?? PO_COLOR.DRAFT}`}>
+    <span
+      className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${PO_COLOR[status] ?? PO_COLOR.DRAFT}`}
+    >
       {PO_LABEL[status] ?? status}
     </span>
   );
@@ -49,27 +51,28 @@ export function PurchaseOrderDetailSheet({
   const manager = canManage(session?.user.role);
   const userId = session?.user.id ?? null;
   const [bins, setBins] = useState<BinInfo[]>([]);
-  const [rows, setRows] = useState<Record<number, Row>>({});
+  const [rows, setRows] = useState<Record<number, Row>>(() => {
+    if (!po) return {};
+    const init: Record<number, Row> = {};
+    for (const l of po.lines) {
+      init[l.productId] = {
+        accepted: String(l.outstandingQty),
+        rejected: "0",
+        binId: "",
+      };
+    }
+    return init;
+  });
   const [busy, setBusy] = useState<string | null>(null);
   const [armed, setArmed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const poId = po?.id;
-  const poStatus = po?.status;
-
-  useEffect(() => {
-    setBusy(null);
-    setArmed(false);
-    setError(null);
-    if (!po) return;
-    const init: Record<number, Row> = {};
-    for (const l of po.lines) init[l.productId] = { accepted: String(l.outstandingQty), rejected: "0", binId: "" };
-    setRows(init);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [poId, poStatus]);
 
   useEffect(() => {
     if (!poId) return;
-    getBins().then(setBins).catch(() => setBins([]));
+    getBins()
+      .then(setBins)
+      .catch(() => setBins([]));
   }, [poId]);
 
   useEffect(() => {
@@ -87,8 +90,10 @@ export function PurchaseOrderDetailSheet({
   if (!po) return null;
 
   const canPlace = manager && po.status === "DRAFT";
-  const canCancel = manager && (po.status === "DRAFT" || po.status === "ORDERED");
-  const canReceive = po.status === "ORDERED" || po.status === "PARTIALLY_RECEIVED";
+  const canCancel =
+    manager && (po.status === "DRAFT" || po.status === "ORDERED");
+  const canReceive =
+    po.status === "ORDERED" || po.status === "PARTIALLY_RECEIVED";
 
   const setRow = (productId: number, patch: Partial<Row>) =>
     setRows((r) => ({ ...r, [productId]: { ...r[productId], ...patch } }));
@@ -113,13 +118,21 @@ export function PurchaseOrderDetailSheet({
             };
           })
           .filter((l) => l.acceptedQty > 0 || l.rejectedQty > 0);
-        if (lines.length === 0) throw new Error("Enter a quantity for at least one line");
-        const missing = lines.find((l) => l.acceptedQty > 0 && l.binId === null);
+        if (lines.length === 0)
+          throw new Error("Enter a quantity for at least one line");
+        const missing = lines.find(
+          (l) => l.acceptedQty > 0 && l.binId === null,
+        );
         if (missing) throw new Error(`Choose a bin for ${missing.sku}`);
         await receivePurchaseOrder(
           po.id,
           userId,
-          lines.map((l) => ({ productId: l.productId, binId: l.binId, acceptedQty: l.acceptedQty, rejectedQty: l.rejectedQty })),
+          lines.map((l) => ({
+            productId: l.productId,
+            binId: l.binId,
+            acceptedQty: l.acceptedQty,
+            rejectedQty: l.rejectedQty,
+          })),
         );
       }
       setArmed(false);
@@ -135,7 +148,10 @@ export function PurchaseOrderDetailSheet({
     "flex-1 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 md:flex-none";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 md:items-center" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 md:items-center"
+      onClick={onClose}
+    >
       <div
         className="flex max-h-[90vh] w-full flex-col rounded-t-2xl bg-white shadow-xl md:max-w-2xl md:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
@@ -145,7 +161,9 @@ export function PurchaseOrderDetailSheet({
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 md:px-6 md:py-4">
           <div className="min-w-0">
-            <h2 className="truncate text-base font-semibold text-slate-900 md:text-lg">{po.poNumber}</h2>
+            <h2 className="truncate text-base font-semibold text-slate-900 md:text-lg">
+              {po.poNumber}
+            </h2>
             <p className="text-xs text-slate-500">
               {po.supplierName} · ordered {po.orderDate}
               {po.expectedDate ? ` · expected ${po.expectedDate}` : ""}
@@ -163,7 +181,9 @@ export function PurchaseOrderDetailSheet({
         <div className="flex-1 overflow-y-auto px-4 py-4 md:px-6">
           <div className="mb-4">
             <PoStatusBadge status={po.status} />
-            <p className="mt-2 text-xs text-slate-500">Flow: Draft → Ordered → Received</p>
+            <p className="mt-2 text-xs text-slate-500">
+              Flow: Draft → Ordered → Received
+            </p>
           </div>
 
           <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-900">
@@ -175,16 +195,27 @@ export function PurchaseOrderDetailSheet({
             {po.lines.map((l) => {
               const r = rows[l.productId];
               return (
-                <li key={l.id} className="rounded-lg border border-slate-200 p-3">
+                <li
+                  key={l.id}
+                  className="rounded-lg border border-slate-200 p-3"
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-slate-900">{l.productName}</p>
+                      <p className="truncate text-sm font-medium text-slate-900">
+                        {l.productName}
+                      </p>
                       <p className="text-xs text-slate-500">{l.sku}</p>
                     </div>
                     <p className="shrink-0 text-right text-xs text-slate-600">
-                      Ordered <span className="font-semibold text-slate-900">{l.orderedQty}</span>
+                      Ordered{" "}
+                      <span className="font-semibold text-slate-900">
+                        {l.orderedQty}
+                      </span>
                       <br />
-                      Received <span className="font-semibold text-slate-900">{l.receivedQty}</span>
+                      Received{" "}
+                      <span className="font-semibold text-slate-900">
+                        {l.receivedQty}
+                      </span>
                     </p>
                   </div>
                   {canReceive && l.outstandingQty > 0 && r && (
@@ -196,7 +227,9 @@ export function PurchaseOrderDetailSheet({
                           min={0}
                           max={l.outstandingQty}
                           value={r.accepted}
-                          onChange={(e) => setRow(l.productId, { accepted: e.target.value })}
+                          onChange={(e) =>
+                            setRow(l.productId, { accepted: e.target.value })
+                          }
                           className="form-input mt-1 w-full"
                         />
                       </label>
@@ -206,7 +239,9 @@ export function PurchaseOrderDetailSheet({
                           type="number"
                           min={0}
                           value={r.rejected}
-                          onChange={(e) => setRow(l.productId, { rejected: e.target.value })}
+                          onChange={(e) =>
+                            setRow(l.productId, { rejected: e.target.value })
+                          }
                           className="form-input mt-1 w-full"
                         />
                       </label>
@@ -214,7 +249,9 @@ export function PurchaseOrderDetailSheet({
                         Put away in bin
                         <select
                           value={r.binId}
-                          onChange={(e) => setRow(l.productId, { binId: e.target.value })}
+                          onChange={(e) =>
+                            setRow(l.productId, { binId: e.target.value })
+                          }
                           className="form-input mt-1 w-full"
                         >
                           <option value="">Choose a bin…</option>
@@ -234,8 +271,9 @@ export function PurchaseOrderDetailSheet({
 
           {canReceive && (
             <p className="mt-4 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">
-              Receiving adds the accepted quantity to stock in the chosen bin. Rejected goods are recorded but not added.
-              You can receive in several deliveries.
+              Receiving adds the accepted quantity to stock in the chosen bin.
+              Rejected goods are recorded but not added. You can receive in
+              several deliveries.
             </p>
           )}
           {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
@@ -254,16 +292,28 @@ export function PurchaseOrderDetailSheet({
               disabled={busy !== null}
               className="flex-1 rounded-lg border border-red-300 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-60 md:flex-none"
             >
-              {busy === "cancel" ? "Cancelling…" : armed ? "Click again to cancel" : "Cancel PO"}
+              {busy === "cancel"
+                ? "Cancelling…"
+                : armed
+                  ? "Click again to cancel"
+                  : "Cancel PO"}
             </button>
           )}
           {canPlace && (
-            <button onClick={() => run("place")} disabled={busy !== null} className={primary}>
+            <button
+              onClick={() => run("place")}
+              disabled={busy !== null}
+              className={primary}
+            >
               {busy === "place" ? "Placing…" : "Place order"}
             </button>
           )}
           {canReceive && (
-            <button onClick={() => run("receive")} disabled={busy !== null} className={primary}>
+            <button
+              onClick={() => run("receive")}
+              disabled={busy !== null}
+              className={primary}
+            >
               {busy === "receive" ? "Receiving…" : "Receive goods"}
             </button>
           )}

@@ -30,19 +30,9 @@ export function OrderDetailSheet({
   const [packages, setPackages] = useState("1");
   const [carrier, setCarrier] = useState("");
   const [tracking, setTracking] = useState("");
-  const orderId = order?.id;
   const { session } = useSession();
   const manager = canManage(session?.user.role);
   const userId = session?.user.id ?? null;
-
-  useEffect(() => {
-    setBusy(null);
-    setArmed(false);
-    setError(null);
-    setPackages("1");
-    setCarrier("");
-    setTracking("");
-  }, [orderId]);
 
   useEffect(() => {
     if (!order) return;
@@ -58,9 +48,11 @@ export function OrderDetailSheet({
 
   if (!order) return null;
 
-  const pickTaskId = (order as OrderDetail & { pickTaskId?: number | null }).pickTaskId ?? null;
+  const pickTaskId =
+    (order as OrderDetail & { pickTaskId?: number | null }).pickTaskId ?? null;
   const canConfirm = manager && order.status === "NEW";
-  const canCancel = manager && (order.status === "NEW" || order.status === "CONFIRMED");
+  const canCancel =
+    manager && (order.status === "NEW" || order.status === "CONFIRMED");
   const canPick = order.status === "CONFIRMED" && pickTaskId !== null;
   const canPack = order.status === "PICKED";
   const canDispatch = order.status === "PACKED";
@@ -72,10 +64,12 @@ export function OrderDetailSheet({
     try {
       if (kind === "confirm") await confirmOrder(order.id);
       else if (kind === "cancel") await cancelOrder(order.id);
-      else if (kind === "pick") await completePick(pickTaskId as number, userId);
+      else if (kind === "pick")
+        await completePick(pickTaskId as number, userId);
       else if (kind === "pack") {
         const n = Number(packages);
-        if (!Number.isInteger(n) || n < 1) throw new Error("Enter at least 1 package");
+        if (!Number.isInteger(n) || n < 1)
+          throw new Error("Enter at least 1 package");
         await packOrder(order.id, n, userId);
       } else {
         if (!carrier.trim()) throw new Error("Enter the carrier");
@@ -94,7 +88,10 @@ export function OrderDetailSheet({
     "flex-1 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 md:flex-none";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 md:items-center" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 md:items-center"
+      onClick={onClose}
+    >
       <div
         className="flex max-h-[90vh] w-full flex-col rounded-t-2xl bg-white shadow-xl md:max-w-lg md:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
@@ -104,7 +101,9 @@ export function OrderDetailSheet({
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 md:px-6 md:py-4">
           <div className="min-w-0">
-            <h2 className="truncate text-base font-semibold text-slate-900 md:text-lg">{order.orderNumber}</h2>
+            <h2 className="truncate text-base font-semibold text-slate-900 md:text-lg">
+              {order.orderNumber}
+            </h2>
             <p className="text-xs text-slate-500">
               {order.customerName} · {order.orderDate}
             </p>
@@ -120,7 +119,9 @@ export function OrderDetailSheet({
 
         <div className="flex-1 overflow-y-auto">
           <div className="border-b border-slate-100 px-4 py-4 md:px-6">
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Status</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+              Status
+            </p>
             <div className="mt-1">
               <OrderStatusBadge status={order.status} />
             </div>
@@ -136,12 +137,19 @@ export function OrderDetailSheet({
             </h3>
             <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
               {order.lines.map((line) => (
-                <li key={line.productId} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                <li
+                  key={line.productId}
+                  className="flex items-center justify-between gap-3 px-3 py-2.5"
+                >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-slate-900">{line.productName}</p>
+                    <p className="truncate text-sm font-medium text-slate-900">
+                      {line.productName}
+                    </p>
                     <p className="text-xs text-slate-500">{line.sku}</p>
                   </div>
-                  <p className="shrink-0 text-sm font-semibold text-slate-900">{line.orderedQty}</p>
+                  <p className="shrink-0 text-sm font-semibold text-slate-900">
+                    {line.orderedQty}
+                  </p>
                 </li>
               ))}
             </ul>
@@ -155,13 +163,21 @@ export function OrderDetailSheet({
               </h3>
               <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
                 {order.pickLines.map((pl) => (
-                  <li key={pl.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                  <li
+                    key={pl.id}
+                    className="flex items-center justify-between gap-3 px-3 py-2.5"
+                  >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-slate-900">{pl.sku}</p>
+                      <p className="truncate text-sm font-medium text-slate-900">
+                        {pl.sku}
+                      </p>
                       <p className="text-xs text-slate-500">Bin {pl.binCode}</p>
                     </div>
                     <p className="shrink-0 text-sm text-slate-700">
-                      <span className="font-semibold text-slate-900">{pl.pickedQty}</span> / {pl.requestedQty} picked
+                      <span className="font-semibold text-slate-900">
+                        {pl.pickedQty}
+                      </span>{" "}
+                      / {pl.requestedQty} picked
                     </p>
                   </li>
                 ))}
@@ -171,13 +187,17 @@ export function OrderDetailSheet({
 
           {canPick && (
             <p className="mx-4 mb-4 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800 md:mx-6">
-              Completing the pick takes the goods out of the bins listed above and reduces stock.
+              Completing the pick takes the goods out of the bins listed above
+              and reduces stock.
             </p>
           )}
 
           {canPack && (
             <div className="mx-4 mb-4 rounded-lg border border-slate-200 p-3 md:mx-6">
-              <label className="text-sm font-medium text-slate-900" htmlFor="pkg">
+              <label
+                className="text-sm font-medium text-slate-900"
+                htmlFor="pkg"
+              >
                 Number of packages
               </label>
               <input
@@ -212,7 +232,9 @@ export function OrderDetailSheet({
             </div>
           )}
 
-          {error && <p className="px-4 pb-4 text-sm text-red-600 md:px-6">{error}</p>}
+          {error && (
+            <p className="px-4 pb-4 text-sm text-red-600 md:px-6">{error}</p>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-3 border-t border-slate-200 px-4 py-3 md:justify-end md:px-6 md:py-4">
@@ -228,26 +250,46 @@ export function OrderDetailSheet({
               disabled={busy !== null}
               className="flex-1 rounded-lg border border-red-300 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-60 md:flex-none"
             >
-              {busy === "cancel" ? "Cancelling…" : armed ? "Click again to cancel" : "Cancel order"}
+              {busy === "cancel"
+                ? "Cancelling…"
+                : armed
+                  ? "Click again to cancel"
+                  : "Cancel order"}
             </button>
           )}
           {canConfirm && (
-            <button onClick={() => run("confirm")} disabled={busy !== null} className={primary}>
+            <button
+              onClick={() => run("confirm")}
+              disabled={busy !== null}
+              className={primary}
+            >
               {busy === "confirm" ? "Confirming…" : "Confirm order"}
             </button>
           )}
           {canPick && (
-            <button onClick={() => run("pick")} disabled={busy !== null} className={primary}>
+            <button
+              onClick={() => run("pick")}
+              disabled={busy !== null}
+              className={primary}
+            >
               {busy === "pick" ? "Picking…" : "Complete pick"}
             </button>
           )}
           {canPack && (
-            <button onClick={() => run("pack")} disabled={busy !== null} className={primary}>
+            <button
+              onClick={() => run("pack")}
+              disabled={busy !== null}
+              className={primary}
+            >
               {busy === "pack" ? "Saving…" : "Mark as packed"}
             </button>
           )}
           {canDispatch && (
-            <button onClick={() => run("dispatch")} disabled={busy !== null} className={primary}>
+            <button
+              onClick={() => run("dispatch")}
+              disabled={busy !== null}
+              className={primary}
+            >
               {busy === "dispatch" ? "Dispatching…" : "Dispatch order"}
             </button>
           )}

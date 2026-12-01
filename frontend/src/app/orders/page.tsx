@@ -23,7 +23,9 @@ export default function OrdersPage() {
         setOrders(o);
         setError(null);
         // keep the open sheet in sync with the refreshed data
-        setSelected((cur) => (cur ? (o.find((x) => x.id === cur.id) ?? null) : null));
+        setSelected((cur) =>
+          cur ? (o.find((x) => x.id === cur.id) ?? null) : null,
+        );
       })
       .catch((e: Error) => setError(e.message));
   }, []);
@@ -50,18 +52,22 @@ export default function OrdersPage() {
       />
 
       {error && (
-        <p className="mb-4 text-sm text-red-600">Backend not reachable: {error}</p>
+        <p className="mb-4 text-sm text-red-600">
+          Backend not reachable: {error}
+        </p>
       )}
 
       <OrderList orders={orders} onOpen={setSelected} />
 
       <OrderDetailSheet
+        key={selected?.id ?? "orders-closed"}
         order={selected}
         onClose={() => setSelected(null)}
         onChanged={load}
       />
 
       <NewOrderSheet
+        key={creating ? "orders-new" : "orders-new-closed"}
         open={creating}
         onClose={() => setCreating(false)}
         onCreated={load}

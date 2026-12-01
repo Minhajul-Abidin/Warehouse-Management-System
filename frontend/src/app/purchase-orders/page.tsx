@@ -3,12 +3,23 @@
 import { useCallback, useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { PoStatusBadge, PurchaseOrderDetailSheet, PO_LABEL } from "@/components/purchase-orders/PurchaseOrderDetailSheet";
+import {
+  PoStatusBadge,
+  PurchaseOrderDetailSheet,
+  PO_LABEL,
+} from "@/components/purchase-orders/PurchaseOrderDetailSheet";
 import { NewPurchaseOrderSheet } from "@/components/purchase-orders/NewPurchaseOrderSheet";
 import { getPurchaseOrders, type PurchaseOrderInfo } from "@/lib/api";
 import { canManage, useSession } from "@/lib/auth";
 
-const FILTERS = ["ALL", "DRAFT", "ORDERED", "PARTIALLY_RECEIVED", "RECEIVED", "CANCELLED"] as const;
+const FILTERS = [
+  "ALL",
+  "DRAFT",
+  "ORDERED",
+  "PARTIALLY_RECEIVED",
+  "RECEIVED",
+  "CANCELLED",
+] as const;
 
 export default function PurchaseOrdersPage() {
   const [pos, setPos] = useState<PurchaseOrderInfo[]>([]);
@@ -24,7 +35,9 @@ export default function PurchaseOrdersPage() {
       .then((list) => {
         setPos(list);
         setError(null);
-        setSelected((cur) => (cur ? (list.find((x) => x.id === cur.id) ?? null) : null));
+        setSelected((cur) =>
+          cur ? (list.find((x) => x.id === cur.id) ?? null) : null,
+        );
       })
       .catch((e: Error) => setError(e.message));
   }, []);
@@ -52,7 +65,11 @@ export default function PurchaseOrdersPage() {
         }
       />
 
-      {error && <p className="mb-4 text-sm text-red-600">Backend not reachable: {error}</p>}
+      {error && (
+        <p className="mb-4 text-sm text-red-600">
+          Backend not reachable: {error}
+        </p>
+      )}
 
       <div className="mb-4 flex flex-wrap gap-2">
         {FILTERS.map((f) => (
@@ -60,7 +77,9 @@ export default function PurchaseOrdersPage() {
             key={f}
             onClick={() => setFilter(f)}
             className={`rounded-full px-3 py-1 text-xs font-medium ${
-              filter === f ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              filter === f
+                ? "bg-slate-900 text-white"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
             }`}
           >
             {f === "ALL" ? "All" : PO_LABEL[f]}
@@ -69,7 +88,11 @@ export default function PurchaseOrdersPage() {
       </div>
 
       <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
-        {shown.length === 0 && <li className="px-4 py-8 text-center text-sm text-slate-500">No purchase orders here.</li>}
+        {shown.length === 0 && (
+          <li className="px-4 py-8 text-center text-sm text-slate-500">
+            No purchase orders here.
+          </li>
+        )}
         {shown.map((p) => (
           <li key={p.id}>
             <button
@@ -77,9 +100,12 @@ export default function PurchaseOrdersPage() {
               className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-slate-50"
             >
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-slate-900">{p.poNumber}</p>
+                <p className="truncate text-sm font-semibold text-slate-900">
+                  {p.poNumber}
+                </p>
                 <p className="truncate text-xs text-slate-500">
-                  {p.supplierName} · {p.orderDate} · {p.lines.length} item{p.lines.length === 1 ? "" : "s"}
+                  {p.supplierName} · {p.orderDate} · {p.lines.length} item
+                  {p.lines.length === 1 ? "" : "s"}
                 </p>
               </div>
               <PoStatusBadge status={p.status} />
@@ -88,8 +114,19 @@ export default function PurchaseOrdersPage() {
         ))}
       </ul>
 
-      <PurchaseOrderDetailSheet po={selected} onClose={() => setSelected(null)} onChanged={load} />
-      <NewPurchaseOrderSheet open={creating} onClose={() => setCreating(false)} onCreated={load} />
+      <PurchaseOrderDetailSheet
+        key={selected ? `po-${selected.id}-${selected.status}` : "po-closed"}
+        po={selected}
+        onClose={() => setSelected(null)}
+        onChanged={load}
+      />
+
+      <NewPurchaseOrderSheet
+        key={creating ? "po-new" : "po-new-closed"}
+        open={creating}
+        onClose={() => setCreating(false)}
+        onCreated={load}
+      />
     </>
   );
 }

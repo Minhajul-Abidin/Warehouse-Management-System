@@ -13,7 +13,10 @@ import type { Product } from "@/types";
 
 type Line = { product: Product; qty: number };
 
-const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const money = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
 
 export function NewOrderSheet({
   open,
@@ -34,10 +37,6 @@ export function NewOrderSheet({
 
   useEffect(() => {
     if (!open) return;
-    setError(null);
-    setCustomerId("");
-    setQuery("");
-    setLines([]);
     Promise.all([getCustomers(), getProducts()])
       .then(([c, p]) => {
         setCustomers(c);
@@ -83,14 +82,18 @@ export function NewOrderSheet({
     e.preventDefault();
     if (!customerId) return setError("Please choose a customer");
     if (lines.length === 0) return setError("Add at least one product");
-    if (lines.some((l) => !(l.qty > 0))) return setError("Quantities must be greater than 0");
+    if (lines.some((l) => !(l.qty > 0)))
+      return setError("Quantities must be greater than 0");
     setSaving(true);
     setError(null);
     try {
       await createOrder(
         Number(customerId),
         getSession()?.user.id ?? null,
-        lines.map((l) => ({ productId: Number(l.product.id), quantity: l.qty })),
+        lines.map((l) => ({
+          productId: Number(l.product.id),
+          quantity: l.qty,
+        })),
       );
       onCreated();
       onClose();
@@ -114,7 +117,9 @@ export function NewOrderSheet({
         aria-label="New order"
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 md:px-6 md:py-4">
-          <h2 className="text-base font-semibold text-slate-900 md:text-lg">New order</h2>
+          <h2 className="text-base font-semibold text-slate-900 md:text-lg">
+            New order
+          </h2>
           <button
             onClick={onClose}
             className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"
@@ -130,7 +135,9 @@ export function NewOrderSheet({
           className="flex-1 space-y-4 overflow-y-auto px-4 py-4 md:px-6 md:py-5"
         >
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-slate-600">Customer</span>
+            <span className="mb-1 block text-xs font-medium text-slate-600">
+              Customer
+            </span>
             <select
               value={customerId}
               onChange={(e) => setCustomerId(e.target.value)}
@@ -145,9 +152,10 @@ export function NewOrderSheet({
             </select>
           </label>
 
-
           <div>
-            <span className="mb-1 block text-xs font-medium text-slate-600">Add products</span>
+            <span className="mb-1 block text-xs font-medium text-slate-600">
+              Add products
+            </span>
             <div className="relative">
               <Search
                 size={16}
@@ -185,14 +193,19 @@ export function NewOrderSheet({
               </ul>
             )}
             {query.trim() && matches.length === 0 && (
-              <p className="mt-2 text-xs text-slate-500">No matching products.</p>
+              <p className="mt-2 text-xs text-slate-500">
+                No matching products.
+              </p>
             )}
           </div>
 
           {lines.length > 0 && (
             <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
               {lines.map((l) => (
-                <li key={l.product.id} className="flex items-center gap-3 px-3 py-2.5">
+                <li
+                  key={l.product.id}
+                  className="flex items-center gap-3 px-3 py-2.5"
+                >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-slate-900">
                       {l.product.name}
@@ -209,7 +222,9 @@ export function NewOrderSheet({
                     onChange={(e) =>
                       setLines((cur) =>
                         cur.map((x) =>
-                          x.product.id === l.product.id ? { ...x, qty: Number(e.target.value) } : x,
+                          x.product.id === l.product.id
+                            ? { ...x, qty: Number(e.target.value) }
+                            : x,
                         ),
                       )
                     }
@@ -221,7 +236,11 @@ export function NewOrderSheet({
                   </p>
                   <button
                     type="button"
-                    onClick={() => setLines((cur) => cur.filter((x) => x.product.id !== l.product.id))}
+                    onClick={() =>
+                      setLines((cur) =>
+                        cur.filter((x) => x.product.id !== l.product.id),
+                      )
+                    }
                     className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600"
                     aria-label={`Remove ${l.product.name}`}
                   >
@@ -236,12 +255,14 @@ export function NewOrderSheet({
             <span className="text-slate-500">
               {lines.length} product{lines.length === 1 ? "" : "s"}
             </span>
-            <span className="font-semibold text-slate-900">Total {money.format(total)}</span>
+            <span className="font-semibold text-slate-900">
+              Total {money.format(total)}
+            </span>
           </div>
 
           <p className="text-xs text-slate-500">
-            Creating an order does not touch stock. Open the order afterwards and confirm it to
-            reserve the stock and create the pick task.
+            Creating an order does not touch stock. Open the order afterwards
+            and confirm it to reserve the stock and create the pick task.
           </p>
 
           {error && <p className="text-sm text-red-600">{error}</p>}
