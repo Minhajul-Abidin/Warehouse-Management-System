@@ -111,7 +111,7 @@ function deriveInvoice(
     email: "—",
     issuedAt,
     dueAt: addDays(issuedAt, PAYMENT_TERM_DAYS),
-    status: order.status === "DELIVERED" ? "paid" : "unpaid",
+    status: order.status === "NEW" ? "unpaid" : "paid",
     lines,
     taxRate: TAX_RATE,
   };

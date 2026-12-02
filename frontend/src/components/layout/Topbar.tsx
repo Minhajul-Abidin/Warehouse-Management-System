@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, Bell, Menu, LogOut } from "lucide-react";
+import { Menu, LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { logout, roleLabel, useSession } from "@/lib/auth";
 
@@ -42,7 +42,7 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
       <div className="flex-1 lg:hidden" />
 
       {/* Search — tablet+ */}
-      <div className="relative hidden md:block">
+      {/* <div className="relative hidden md:block">
         <Search
           size={16}
           className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
@@ -52,16 +52,16 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
           placeholder="Search products, orders…"
           className="h-9 w-56 rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100 xl:w-72"
         />
-      </div>
+      </div> */}
 
       {/* Notifications */}
-      <button
+      {/* <button
         type="button"
         className="relative grid touch-target place-items-center rounded-lg text-slate-600 hover:bg-slate-100"
         aria-label="Notifications"
       >
         <Bell size={20} />
-      </button>
+      </button> */}
 
       {/* Signed-in user */}
       {user && (
