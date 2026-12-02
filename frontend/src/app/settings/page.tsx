@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Save, User, Bell, Palette, Warehouse } from "lucide-react";
+import { Save, User, Warehouse } from "lucide-react";
 import { roleLabel, useSession } from "@/lib/auth";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useLocalStorage } from "@/lib/use-local-storage";
@@ -30,7 +30,12 @@ const defaults: Settings = {
 const STORAGE_KEY = "wms-settings";
 
 const initials = (name: string) =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
 
 export default function SettingsPage() {
   const [stored, setStored] = useLocalStorage<Settings>(STORAGE_KEY, defaults);
@@ -39,10 +44,8 @@ export default function SettingsPage() {
   const { session } = useSession();
   const user = session?.user;
 
-  // Display the draft (unsaved edits) if present, otherwise the stored values
   const settings: Settings = draft ?? stored;
 
-  // Auto-clear "Saved!" indicator
   useEffect(() => {
     if (!saved) return;
     const t = setTimeout(() => setSaved(false), 2000);
@@ -84,13 +87,20 @@ export default function SettingsPage() {
                   {initials(user.name) || "?"}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-base font-semibold text-slate-900">{user.name}</p>
-                  <p className="truncate text-sm text-slate-500">{user.email}</p>
+                  <p className="truncate text-base font-semibold text-slate-900">
+                    {user.name}
+                  </p>
+                  <p className="truncate text-sm text-slate-500">
+                    {user.email}
+                  </p>
                 </div>
               </div>
               <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
                 <Info label="Role" value={roleLabel(user.role)} />
-                <Info label="Account status" value={user.active ? "Active" : "Disabled"} />
+                <Info
+                  label="Account status"
+                  value={user.active ? "Active" : "Disabled"}
+                />
                 <Info label="User ID" value={`#${user.id}`} />
                 <Info
                   label="Session expires"
@@ -104,48 +114,6 @@ export default function SettingsPage() {
           ) : (
             <p className="text-sm text-slate-500">Not signed in.</p>
           )}
-        </Section>
-
-        {/* Notifications */}
-        <Section
-          title="Notifications"
-          description="Choose what you're notified about"
-          icon={Bell}
-        >
-          <div className="divide-y divide-slate-100">
-            <ToggleRow
-              label="Email notifications"
-              description="Receive important updates by email"
-              checked={settings.emailNotif}
-              onChange={(v) => update("emailNotif", v)}
-            />
-            <ToggleRow
-              label="Low stock alerts"
-              description="When products reach their reorder level"
-              checked={settings.lowStockAlert}
-              onChange={(v) => update("lowStockAlert", v)}
-            />
-            <ToggleRow
-              label="Order updates"
-              description="When order status changes"
-              checked={settings.orderNotif}
-              onChange={(v) => update("orderNotif", v)}
-            />
-          </div>
-        </Section>
-
-        {/* Appearance */}
-        <Section
-          title="Appearance"
-          description="How the app looks and feels"
-          icon={Palette}
-        >
-          <ToggleRow
-            label="Compact mode"
-            description="Tighter spacing in lists and tables"
-            checked={settings.compact}
-            onChange={(v) => update("compact", v)}
-          />
         </Section>
 
         {/* Warehouse */}
@@ -261,42 +229,5 @@ function Field({
       </span>
       {children}
     </label>
-  );
-}
-
-function ToggleRow({
-  label,
-  description,
-  checked,
-  onChange,
-}: {
-  label: string;
-  description?: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3 py-3">
-      <div className="min-w-0">
-        <p className="text-sm font-medium text-slate-900">{label}</p>
-        {description && <p className="text-xs text-slate-500">{description}</p>}
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
-        onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-          checked ? "bg-blue-600" : "bg-slate-300"
-        }`}
-      >
-        <span
-          className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-            checked ? "translate-x-5" : "translate-x-0.5"
-          }`}
-        />
-      </button>
-    </div>
   );
 }
