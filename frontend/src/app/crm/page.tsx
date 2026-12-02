@@ -121,10 +121,9 @@ export default function CrmPage() {
             })}
           </div>
 
-          <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="mb-4">
             {/* Scatter: frequency vs spend, one colour per segment */}
             <ChartCard
-              className="lg:col-span-2"
               title="Customer map"
               subtitle="Each dot is a customer: number of orders vs total spend, coloured by segment"
             >
@@ -180,28 +179,6 @@ export default function CrmPage() {
                   </ScatterChart>
                 </ResponsiveContainer>
               </div>
-            </ChartCard>
-
-            {/* How it works (for the presentation) */}
-            <ChartCard title="How the segments are made" subtitle={`${data.method} · as of ${data.asOf}`}>
-              <ol className="list-decimal space-y-2 pl-4 text-sm text-slate-600">
-                <li>
-                  For every customer we compute <b>R</b>ecency (days since the last order),{" "}
-                  <b>F</b>requency (number of orders) and <b>M</b>onetary value (total spend).
-                </li>
-                <li>The three values are standardised so that none of them dominates.</li>
-                <li>
-                  <b>K-Means</b> groups customers into {data.clusters} clusters of similar buying
-                  behaviour.
-                </li>
-                <li>
-                  Clusters are named by their centre: best overall = VIP, longest without an order = At
-                  Risk, the others = Loyal and Occasional.
-                </li>
-              </ol>
-              <p className="mt-3 text-xs text-slate-500">
-                Recomputed from the live orders every time this page opens.
-              </p>
             </ChartCard>
           </div>
 
