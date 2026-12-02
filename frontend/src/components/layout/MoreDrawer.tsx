@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { X, Boxes, LogOut } from "lucide-react";
 import type { NavItem } from "./nav-config";
-import { moreMenuNav, sidebarNav } from "./nav-config";
+import { moreMenuNav, sidebarNav, navForRole } from "./nav-config";
 import { useLocalStorage } from "@/lib/use-local-storage";
 import { useSession, logout, roleLabel } from "@/lib/auth";
 
@@ -87,7 +87,7 @@ export function MoreDrawer({
             Main
           </p>
           <ul className="space-y-1">
-            {sidebarNav.slice(0, 4).map((item) => (
+            {navForRole(sidebarNav, session?.user.role).slice(0, 4).map((item) => (
               <li key={item.href}>
                 <DrawerLink
                   item={item}
@@ -106,7 +106,7 @@ export function MoreDrawer({
             More
           </p>
           <ul className="space-y-1">
-            {moreMenuNav.map((item) => (
+            {navForRole(moreMenuNav, session?.user.role).map((item) => (
               <li key={item.href}>
                 <DrawerLink
                   item={item}

@@ -7,6 +7,7 @@ import { Topbar } from "./Topbar";
 import { BottomNav } from "./BottomNav";
 import { MoreDrawer } from "./MoreDrawer";
 import { useSession } from "@/lib/auth";
+import { isPageAllowed } from "./nav-config";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -14,14 +15,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { session, ready } = useSession();
   const onLoginPage = pathname === "/login";
+  // Operators may not open manager-only pages (for example by typing /billing).
+  const denied =
+    ready && !!session && !isPageAllowed(pathname, session.user.role);
 
   useEffect(() => {
     if (ready && !session && !onLoginPage) router.replace("/login");
   }, [ready, session, onLoginPage, router]);
 
+  useEffect(() => {
+    if (denied) router.replace("/");
+  }, [denied, router]);
+
   if (onLoginPage) return <>{children}</>;
 
-  const blocked = !ready || !session;
+  const blocked = !ready || !session || denied;
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50">

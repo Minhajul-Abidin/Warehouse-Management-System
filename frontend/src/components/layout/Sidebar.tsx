@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Boxes } from "lucide-react";
-import { sidebarNav } from "./nav-config";
+import { sidebarNav, navForRole } from "./nav-config";
 import { useLocalStorage } from "@/lib/use-local-storage";
 import { roleLabel, useSession } from "@/lib/auth";
 
@@ -33,7 +33,7 @@ export function Sidebar() {
 
       <nav className="flex-1 overflow-y-auto p-3">
         <ul className="space-y-1">
-          {sidebarNav.map((item) => {
+          {navForRole(sidebarNav, session?.user.role).map((item) => {
             const isActive =
               item.href === "/"
                 ? pathname === "/"
