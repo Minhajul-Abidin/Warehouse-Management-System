@@ -28,13 +28,16 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
- * Who may call what. Every /api endpoint needs a valid login token, except POST /api/auth/login.
+ * Who may call what. Every /api endpoint needs a valid login token, except POST
+ * /api/auth/login.
  *
- *  - Everyone logged in can read (GET).
- *  - ADMIN only: changing users.
- *  - MANAGER and ADMIN: create/confirm/cancel orders and purchase orders, edit master data.
- *  - Everything else that changes data (stock counts, transfers, receiving, picking, packing,
- *    dispatch) is open to any logged-in user, including OPERATOR.
+ * - Everyone logged in can read (GET).
+ * - ADMIN only: changing users.
+ * - MANAGER and ADMIN: create/confirm/cancel orders and purchase orders, edit
+ * master data.
+ * - Everything else that changes data (stock counts, transfers, receiving,
+ * picking, packing,
+ * dispatch) is open to any logged-in user, including OPERATOR.
  */
 @Configuration
 @EnableWebSecurity
@@ -52,12 +55,14 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
                         .requestMatchers("/api/users/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/orders", "/api/orders/*/confirm",
-                                "/api/orders/*/cancel").hasAnyRole("ADMIN", "MANAGER")
+                                "/api/orders/*/cancel")
+                        .hasAnyRole("ADMIN", "MANAGER")
                         .requestMatchers(HttpMethod.POST, "/api/purchase-orders",
                                 "/api/purchase-orders/*/order", "/api/purchase-orders/*/cancel")
                         .hasAnyRole("ADMIN", "MANAGER")
                         .requestMatchers("/api/products/**", "/api/suppliers/**", "/api/customers/**",
-                                "/api/zones/**", "/api/bins/**").hasAnyRole("ADMIN", "MANAGER")
+                                "/api/zones/**", "/api/bins/**")
+                        .hasAnyRole("ADMIN", "MANAGER")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(converter())));
         return http.build();
@@ -96,11 +101,14 @@ public class SecurityConfig {
         return NimbusJwtDecoder.withSecretKey(jwtKey).macAlgorithm(MacAlgorithm.HS256).build();
     }
 
-    /** The frontend runs on another port (http://localhost:3000), so browsers need these CORS rules. */
+    /**
+     * The frontend runs on another port (http://localhost:3000), so browsers need
+     * these CORS rules.
+     */
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration cors = new CorsConfiguration();
-        cors.setAllowedOriginPatterns(List.of("http://localhost:*"));
+        cors.setAllowedOriginPatterns(List.of("http://localhost:*", "https://*.vercel.app"));
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         cors.setAllowedHeaders(List.of("*"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
